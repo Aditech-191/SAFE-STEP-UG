@@ -158,9 +158,27 @@
   const vaultCount = document.getElementById('vault-count');
 
   const modalSauti = document.getElementById('modal-sauti-call');
+  const btnHeaderSauti = document.getElementById('btn-header-sauti');
   const btnCallSautiDemo = document.getElementById('btn-call-sauti-demo');
   const btnCloseSautiModal = document.getElementById('btn-close-sauti-modal');
   const btnCloseSautiDone = document.getElementById('btn-close-sauti-done');
+  const viewPageTitle = document.getElementById('view-page-title');
+  const viewPageSubtitle = document.getElementById('view-page-subtitle');
+
+  const VIEW_META = {
+    'tab-content-hub': {
+      title: 'Safety Hub',
+      subtitle: 'Fictional scenario workspace • On-device heuristic engine'
+    },
+    'tab-content-telemetry': {
+      title: 'Telemetry & Dialect Lab',
+      subtitle: 'Heuristic signals, sensitivity calibration, and Luganda benchmark limits'
+    },
+    'tab-content-uganda': {
+      title: 'Uganda & Sauti 116',
+      subtitle: 'Local safeguarding alignment and toll-free child helpline resources'
+    }
+  };
 
   // Tour
   const btnStartTour = document.getElementById('btn-start-tour');
@@ -280,6 +298,12 @@
       const isActive = btn.dataset.tabTarget === tabId;
       btn.classList.toggle('active', isActive);
     });
+
+    const meta = VIEW_META[tabId];
+    if (meta && viewPageTitle && viewPageSubtitle) {
+      viewPageTitle.textContent = meta.title;
+      viewPageSubtitle.textContent = meta.subtitle;
+    }
   }
 
   function setupNavigation() {
@@ -879,6 +903,7 @@
     });
 
     chatFeed.scrollTop = chatFeed.scrollHeight;
+    switchTab('tab-content-hub');
     showToast(`🇺🇬 Evaluated Luganda benchmark: ${result.category}`);
   }
 
@@ -1079,6 +1104,9 @@
     btnClosePitchModal.addEventListener('click', () => closeModal(modalPitch));
 
     btnCallSautiDemo.addEventListener('click', () => openModal(modalSauti, btnCallSautiDemo));
+    if (btnHeaderSauti) {
+      btnHeaderSauti.addEventListener('click', () => openModal(modalSauti, btnHeaderSauti));
+    }
     btnCloseSautiModal.addEventListener('click', () => closeModal(modalSauti));
     btnCloseSautiDone.addEventListener('click', () => closeModal(modalSauti));
 
