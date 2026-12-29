@@ -1,5 +1,7 @@
 # UCC Testbed Hackathon 2026 — Official Application Submission Draft
 
+> **Archival Note:** This document preserves the hackathon application draft as submitted. For the exact technical capabilities and known prototype limits of the current codebase, see `README.md` and `SAFEGUARDING_FRAMEWORK.md`.
+
 **Theme:** Innovating Safer Cyber Spaces for Children Through AI  
 **Host:** Uganda Communications Commission (UCC) Testbed, UICT, Nakawa  
 **Submission Deadline:** 16 October 2026 (Before 23:59 EAT)  

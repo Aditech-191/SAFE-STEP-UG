@@ -1,0 +1,16 @@
+{
+  "name": "safe-step-ug",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Privacy-first client-side digital safety companion prototype for children (UCC Testbed Hackathon 2026).",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "check": "node scripts/verify.js",
+    "test": "node --test tests/safety-engine.test.js",
+    "verify": "node scripts/verify.js && node --test tests/safety-engine.test.js",
+    "serve": "node scripts/dev-server.js"
+  }
+}
