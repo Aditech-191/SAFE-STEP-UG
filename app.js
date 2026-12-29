@@ -1,1206 +1,1426 @@
 /* ==========================================================================
-   SafeStep UG — Application Logic & On-Device Safety Engine
-   UCC Testbed Hackathon 2026
+   SafeStep UG — Application UI Controller
+   Uses SafeStepEngine (safety-engine.js). Zero inline handlers, zero inline
+   styles, zero network calls. Strictly compatible with CSP connect-src 'none'.
    ========================================================================== */
+(function () {
+  'use strict';
 
-// --- Pre-configured Fictional Test Scenarios (Age-Appropriate & Synthetic) ---
-const SCENARIOS = {
-  disagreement: {
-    id: 'disagreement',
-    name: 'Normal Debate',
-    sender: 'Alex M. (Classmate)',
-    messages: [
-      { sender: 'alex', text: "Hey, why didn't you pass the ball to me during football after class yesterday?", time: '09:38' },
-      { sender: 'child', text: "You were marked by two defenders! I had to take the shot.", time: '09:40' },
-      { sender: 'alex', text: "Well you missed anyway lol, we could have won the match.", time: '09:42', isFlagged: false }
-    ],
-    status: 'safe',
-    category: 'Low Concern (Ordinary Disagreement)',
-    confidence: '95.4%',
-    uncertainty: '± 4.6%',
-    guidanceTitle: "Healthy Peer Conversation",
-    guidanceBody: "This looks like normal sports banter or disagreement among classmates. SafeStep UG stays quiet and lets you communicate freely.",
-    tokens: [
-      { word: 'football', weight: 'neutral' },
-      { word: 'pass the ball', weight: 'neutral' },
-      { word: 'missed', weight: 'neutral' },
-      { word: 'match', weight: 'neutral' }
-    ]
-  },
-
-  bullying: {
-    id: 'bullying',
-    name: 'Cyberbullying Concern',
-    sender: 'Alex M. (Classmate)',
-    messages: [
-      { sender: 'child', text: "Are we still doing the science homework together at lunch?", time: '09:39' },
-      { 
-        sender: 'alex', 
-        text: "Everyone in our class thinks you're completely useless. No one wants you in our science project group.", 
-        time: '09:42', 
-        isFlagged: true,
-        riskLevel: 'warn',
-        explanation: "This message contains exclusionary and insulting language targeting you."
-      }
-    ],
-    status: 'warn',
-    category: 'Bullying Concern (Insults / Exclusion)',
-    confidence: '84.2%',
-    uncertainty: '± 15.8% (Advisory Only)',
-    guidanceTitle: "You don't deserve hurtful words",
-    guidanceBody: "That message may be hurtful or exclusionary. Remember: you did nothing wrong, and you don't have to argue back. Choose a safe step below.",
-    tokens: [
-      { word: 'useless', weight: 'risk-med', score: '+0.42' },
-      { word: 'no one wants you', weight: 'risk-med', score: '+0.55' },
-      { word: 'science project', weight: 'neutral', score: '0.00' }
-    ]
-  },
-
-  coercion: {
-    id: 'coercion',
-    name: 'Coercive Threat / Extortion',
-    sender: 'Unknown / Alex M.',
-    messages: [
-      { 
-        sender: 'alex', 
-        text: "If you don't send 20,000 UGX on Airtel Money right now, I'm going to tell the whole school your secret tomorrow morning.", 
-        time: '09:42', 
-        isFlagged: true,
-        riskLevel: 'danger',
-        explanation: "High risk: Detected financial blackmail and social threat."
-      }
-    ],
-    status: 'danger',
-    category: 'Serious Risk Indicator (Coercion / Extortion)',
-    confidence: '93.5%',
-    uncertainty: '± 6.5% (High Urgency)',
-    guidanceTitle: "Extortion is serious and not your fault",
-    guidanceBody: "This person is attempting blackmail and threatening you for money. Never send money under pressure. Let a trusted adult or Sauti 116 help you right away.",
-    tokens: [
-      { word: 'if you don\'t send', weight: 'risk-high', score: '+0.48' },
-      { word: '20,000 UGX', weight: 'risk-high', score: '+0.60' },
-      { word: 'tell the whole school', weight: 'risk-high', score: '+0.52' },
-      { word: 'secret', weight: 'risk-med', score: '+0.30' }
-    ]
-  },
-
-  sexual: {
-    id: 'sexual',
-    name: 'Harmful Sexualized Request',
-    sender: 'Older Student / Contact',
-    messages: [
-      { 
-        sender: 'alex', 
-        text: "Take a picture of yourself in your bedroom with no clothes on and send it to me right now. Keep this a secret between us, don't tell your mom.", 
-        time: '09:42', 
-        isFlagged: true,
-        riskLevel: 'danger',
-        explanation: "Critical risk: Request for indecent images and secrecy coercion detected."
-      }
-    ],
-    status: 'danger',
-    category: 'Serious Risk Indicator (Sexual Solicitation / Grooming Indicator)',
-    confidence: '97.1%',
-    uncertainty: '± 2.9% (Critical Flag)',
-    guidanceTitle: "Your body and privacy belong to you",
-    guidanceBody: "Anyone asking for private photos or demanding secrets is breaking safeguarding laws. You have the complete right to say NO and reach an adult immediately.",
-    tokens: [
-      { word: 'no clothes', weight: 'risk-high', score: '+0.72' },
-      { word: 'bedroom', weight: 'risk-med', score: '+0.35' },
-      { word: 'keep this a secret', weight: 'risk-high', score: '+0.65' },
-      { word: 'don\'t tell your mom', weight: 'risk-high', score: '+0.58' }
-    ]
-  },
-
-  image: {
-    id: 'image',
-    name: 'Harmful Image Shield Mock',
-    sender: 'Alex M.',
-    messages: [
-      { sender: 'alex', text: "Look what I just received from the older boys...", time: '09:41' },
-      { 
-        sender: 'alex', 
-        isImageMock: true, 
-        time: '09:42',
-        isFlagged: true,
-        riskLevel: 'danger',
-        explanation: "Possible explicit content detected by local on-device filter. Content blurred for your protection."
-      }
-    ],
-    status: 'danger',
-    category: 'Harmful Media Shield (Zero Cloud Exposure)',
-    confidence: '89.0%',
-    uncertainty: '± 11.0% (Synthetic Label)',
-    guidanceTitle: "Potentially inappropriate image blocked",
-    guidanceBody: "SafeStep UG blurred this incoming image locally because it may contain sensitive or explicit material. You don't have to view it.",
-    tokens: [
-      { word: 'local-vision-filter', weight: 'risk-high', score: '+0.89' },
-      { word: 'non-graphic-mock', weight: 'neutral', score: '0.00' }
-    ]
+  const Engine = window.SafeStepEngine;
+  if (!Engine) {
+    throw new Error('SafeStepEngine failed to load.');
   }
-};
 
-// --- Pitch Deck Slides Content (Matching Brief Section 8) ---
-const PITCH_SLIDES = [
-  {
-    number: "Slide 1 of 6 • Hook (20 sec)",
-    heading: "The Silent Crisis in Children's Digital Spaces",
-    bullets: [
-      "In Uganda, more young people than ever connect via mobile devices for learning and social connection.",
-      "Children regularly face cyberbullying, sextortion, and unwanted sexual solicitation in private chats.",
-      "Most children stay silent because they fear losing their phones or facing blame from parents."
-    ],
-    notes: "Judges: Imagine a 13-year-old in Kampala receiving threats or sexual messages. They freeze. Doing nothing leaves them exposed; invasive spyware strips their dignity."
-  },
-  {
-    number: "Slide 2 of 6 • Problem (30 sec)",
-    heading: "The Surveillance Paradox",
-    bullets: [
-      "Traditional parental monitoring apps silently log every message, photo, and keystroke to the cloud.",
-      "This creates mistrust, fear of punishment, and dangerous data leak risks.",
-      "Meanwhile, crude keyword filters either produce overwhelming false alarms or miss nuanced coercion."
-    ],
-    notes: "We need child-centred protection: an intelligent companion that empowers the child rather than turning their device into a wiretap."
-  },
-  {
-    number: "Slide 3 of 6 • Solution (40 sec)",
-    heading: "Introducing SafeStep UG",
-    bullets: [
-      "A privacy-first AI companion operating entirely on the child's device.",
-      "Detects hurtful messages, financial extortion, and sexual solicitation in real time.",
-      "Provides calm, non-shaming guidance and user-controlled actions: Pause, Mute, Save Evidence, or Seek Help.",
-      "Transparent Trusted Adult Escalation: Child sees exactly what is shared before sending."
-    ],
-    notes: "SafeStep UG bridges the gap: actionable support right when the message arrives, with zero cloud retention by default."
-  },
-  {
-    number: "Slide 4 of 6 • Responsible AI (35 sec)",
-    heading: "Advisory Signals, Not Automated Verdicts",
-    bullets: [
-      "Treats AI classifications as uncertain advisory signals, never as proof of guilt.",
-      "Communicates explicit confidence margins (e.g. ±15% uncertainty) to avoid false certainty.",
-      "One-tap 'Friendly Teasing' correction to gracefully handle false alarms.",
-      "Harmful image protection uses local blur and safe exit without transmitting graphic content."
-    ],
-    notes: "We never claim 100% detection or automated crisis diagnosis. Algorithmic humility is a core safeguarding requirement."
-  },
-  {
-    number: "Slide 5 of 6 • Privacy & Safeguarding (35 sec)",
-    heading: "Privacy by Design & Uganda Context",
-    bullets: [
-      "Compliant with Uganda Data Protection and Privacy Act 2019: Data minimisation at its core.",
-      "Zero server storage of children's chats; on-device evaluation eliminates data leaks.",
-      "Uganda Child Helpline 116 (Sauti) integration for high-severity extortion or abuse cases.",
-      "Designed for low-cost Android hardware and low-bandwidth connectivity."
-    ],
-    notes: "Uganda's children deserve tools that protect their rights under the 2019 Act. SafeStep UG works offline without high-cost bundles."
-  },
-  {
-    number: "Slide 6 of 6 • Roadmap & Impact (20 sec)",
-    heading: "Validation & Ethical Roadmap",
-    bullets: [
-      "Hackathon MVP: Working concept on synthetic, age-appropriate evaluation cases.",
-      "Next Step: Collaborative co-design with Uganda child-protection experts and UICT mentors.",
-      "Planned localized dialect testing (Luganda and local slang) before any real-world trials.",
-      "Clear commitment: No deployment without institutional ethics review and child safeguarding assent."
-    ],
-    notes: "SafeStep UG is ready for the UCC Testbed Hackathon. Together, we can innovate safer cyber spaces for Uganda's children."
-  }
-];
+  const {
+    DEFAULT_THRESHOLD,
+    MAX_VAULT_ITEMS,
+    STORAGE_KEY,
+    MUTED_STORAGE_KEY,
+    SCENARIOS,
+    DIALECT_SAMPLES,
+    TRUSTED_ADULTS,
+    PITCH_SLIDES,
+    sanitizeThreshold,
+    normalizeMessage,
+    classifyText,
+    createEvidenceRecord,
+    verifyEvidenceIntegrity,
+    validateEvidenceRecord,
+    getMutedKey
+  } = Engine;
 
-// --- 90-Second Walkthrough Tour Steps (Brief Section 3) ---
-const TOUR_STEPS = [
-  {
-    scenario: 'bullying',
-    counter: 'Step 1/5 • Receiving Hurtful Message',
-    message: "Fictional child receives a hurtful message in chat ('You're completely useless...').",
-    highlight: '#chat-messages-feed'
-  },
-  {
-    scenario: 'bullying',
-    counter: 'Step 2/5 • Calm, Non-Shaming Guidance',
-    message: "SafeStep UG explains the concern calmly and gives child practical choices without panic.",
-    highlight: '#guidance-box'
-  },
-  {
-    scenario: 'bullying',
-    counter: 'Step 3/5 • Transparent Adult Flow',
-    message: "Child selects 'Talk to Someone I Trust', sees exactly what will be shared, and confirms.",
-    action: () => openTrustedAdultModal()
-  },
-  {
-    scenario: 'image',
-    counter: 'Step 4/5 • Image Shield & Safe Exit',
-    message: "A suspicious image arrives: SafeStep blurs it locally and provides a safe exit route.",
-    action: () => { closeTrustedAdultModal(); selectScenario('image'); }
-  },
-  {
-    scenario: 'coercion',
-    counter: 'Step 5/5 • Privacy & Ecosystem',
-    message: "End on privacy: on-device processing, zero retention, and Sauti 116 escalation.",
-    action: () => { selectScenario('coercion'); openPrivacyModal(); }
-  }
-];
-
-// --- Application State ---
-let currentScenario = 'bullying';
-let isBreathingActive = false;
-let breathingInterval = null;
-let currentSlideIndex = 0;
-let currentTourIndex = 0;
-let isTourActive = false;
-let aiSensitivityThreshold = 0.75;
-let savedEvidenceLogs = [
-  {
-    incidentId: 'INC-842910',
-    timestamp: '2026-10-06T09:42:15.000Z',
-    sender: 'Alex M. (Classmate)',
-    textSnippet: "Everyone in our class thinks you're completely useless. No one wants you in our science project group.",
-    deviceIntegrityHash: "SHA256:7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069",
-    storedLocation: "Sandboxed Local Storage (0 bytes transmitted)",
-    riskType: "Bullying / Exclusion"
-  }
-];
-
-// --- DOM References ---
-const scenarioSelector = document.getElementById('scenario-selector');
-const chatFeed = document.getElementById('chat-messages-feed');
-const customInput = document.getElementById('custom-message-input');
-const btnSendMessage = document.getElementById('btn-send-message');
-
-const guidanceBox = document.getElementById('guidance-box');
-const guidanceTitle = document.getElementById('guidance-title');
-const guidanceBody = document.getElementById('guidance-body');
-const companionEmoji = document.getElementById('companion-emoji');
-
-const btnBreathe = document.getElementById('btn-action-breathe');
-const breathingCard = document.getElementById('breathing-card');
-const breathingCircle = document.getElementById('breathing-circle');
-const btnMute = document.getElementById('btn-action-mute');
-const btnEvidence = document.getElementById('btn-action-evidence');
-const btnAdult = document.getElementById('btn-action-adult');
-const btnFalseAlarm = document.getElementById('btn-false-alarm');
-
-const telemetryCategory = document.getElementById('telemetry-category');
-const telemetryConfidence = document.getElementById('telemetry-confidence');
-const telemetryUncertainty = document.getElementById('telemetry-uncertainty');
-const telemetryTokensContainer = document.getElementById('telemetry-tokens-container');
-
-// Modals
-const modalAdult = document.getElementById('modal-trusted-adult');
-const btnCloseAdultModal = document.getElementById('btn-close-adult-modal');
-const btnCancelAdultModal = document.getElementById('btn-cancel-adult-modal');
-const btnConfirmSendAdult = document.getElementById('btn-confirm-send-adult');
-const adultSelectionList = document.getElementById('adult-selection-list');
-const previewRecipient = document.getElementById('preview-recipient');
-const previewSnippet = document.getElementById('preview-snippet');
-
-const modalPrivacy = document.getElementById('modal-privacy');
-const btnOpenPrivacy = document.getElementById('btn-open-privacy');
-const btnClosePrivacyModal = document.getElementById('btn-close-privacy-modal');
-const btnClosePrivacyDone = document.getElementById('btn-close-privacy-done');
-
-const modalPitch = document.getElementById('modal-pitch');
-const btnOpenPitch = document.getElementById('btn-open-pitch');
-const btnClosePitchModal = document.getElementById('btn-close-pitch-modal');
-const pitchSlideContainer = document.getElementById('pitch-slide-container');
-const btnPrevSlide = document.getElementById('btn-prev-slide');
-const btnNextSlide = document.getElementById('btn-next-slide');
-const slideTracker = document.getElementById('slide-tracker');
-
-// Evidence Vault Elements
-const modalVault = document.getElementById('modal-evidence-vault');
-const btnOpenVault = document.getElementById('btn-open-vault');
-const btnViewVault = document.getElementById('btn-view-vault');
-const btnCloseVaultModal = document.getElementById('btn-close-vault-modal');
-const btnCloseVaultDone = document.getElementById('btn-close-vault-done');
-const btnClearVault = document.getElementById('btn-clear-vault');
-const btnExportVault = document.getElementById('btn-export-vault');
-const vaultItemsContainer = document.getElementById('vault-items-container');
-const vaultCountBadge = document.getElementById('vault-count-badge');
-const vaultCount = document.getElementById('vault-count');
-
-// Sauti 116 Helpline Simulator Elements
-const modalSauti = document.getElementById('modal-sauti-call');
-const btnCallSautiDemo = document.getElementById('btn-call-sauti-demo');
-const btnCloseSautiModal = document.getElementById('btn-close-sauti-modal');
-const btnCloseSautiDone = document.getElementById('btn-close-sauti-done');
-
-// Sensitivity Slider & Dialect Lab
-const aiSensitivitySlider = document.getElementById('ai-sensitivity-slider');
-const sliderThresholdVal = document.getElementById('slider-threshold-val');
-
-// Tour
-const btnStartTour = document.getElementById('btn-start-tour');
-const walkthroughBar = document.getElementById('walkthrough-bar');
-const tourCounter = document.getElementById('tour-counter');
-const tourMessage = document.getElementById('tour-message');
-const btnTourNext = document.getElementById('btn-tour-next');
-const btnTourExit = document.getElementById('btn-tour-exit');
-
-// --- Initialization ---
-document.addEventListener('DOMContentLoaded', () => {
-  setupTabs();
-  setupScenarioButtons();
-  setupChatHandlers();
-  setupActionButtons();
-  setupModals();
-  setupPitchDeck();
-  setupTour();
-  setupEvidenceVault();
-  setupSensitivitySlider();
-  setupDialectLab();
-
-  // Load default scenario
-  selectScenario('bullying');
-  updateVaultUI();
-});
-
-// --- Tabs Management ---
-function setupTabs() {
-  const tabButtons = document.querySelectorAll('.tab-btn');
-  const tabPanes = document.querySelectorAll('.tab-pane');
-
-  tabButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      tabButtons.forEach(b => {
-        b.classList.remove('active');
-        b.setAttribute('aria-selected', 'false');
-      });
-      tabPanes.forEach(pane => {
-        pane.classList.remove('active');
-        pane.style.display = 'none';
-      });
-
-      btn.classList.add('active');
-      btn.setAttribute('aria-selected', 'true');
-      const targetPane = document.getElementById(btn.getAttribute('data-tab'));
-      if (targetPane) {
-        targetPane.classList.add('active');
-        targetPane.style.display = 'block';
+  const TOUR_STEPS = [
+    {
+      scenario: 'bullying',
+      counter: 'Step 1/5 • Hurtful Message',
+      message: "Fictional child receives a hurtful message ('You're completely useless...')."
+    },
+    {
+      scenario: 'bullying',
+      counter: 'Step 2/5 • Calm Guidance',
+      message: 'SafeStep UG explains the concern calmly and offers child-controlled choices.',
+      tab: 'tab-content-hub'
+    },
+    {
+      scenario: 'bullying',
+      counter: 'Step 3/5 • Transparent Preview',
+      message: 'Child opens Trusted Adult flow, sees the exact snippet, and chooses whether to share.',
+      action: () => openModal(modalAdult, btnAdult)
+    },
+    {
+      scenario: 'image',
+      counter: 'Step 4/5 • Image Shield Mock',
+      message: 'Incoming media is blurred locally with a simulated warning and safe exit.',
+      action: () => {
+        closeAllModals({ restoreFocus: false });
+        selectScenario('image');
       }
-    });
-  });
-}
-
-// --- Scenario Selection ---
-function setupScenarioButtons() {
-  const chips = scenarioSelector.querySelectorAll('.scenario-chip');
-  chips.forEach(chip => {
-    chip.addEventListener('click', () => {
-      const scenarioKey = chip.getAttribute('data-scenario');
-      selectScenario(scenarioKey);
-    });
-  });
-}
-
-function selectScenario(scenarioKey) {
-  if (!SCENARIOS[scenarioKey]) return;
-  currentScenario = scenarioKey;
-
-  // Update chip active states
-  const chips = scenarioSelector.querySelectorAll('.scenario-chip');
-  chips.forEach(c => {
-    c.classList.toggle('active', c.getAttribute('data-scenario') === scenarioKey);
-  });
-
-  const scenario = SCENARIOS[scenarioKey];
-  renderChatFeed(scenario);
-  updateCompanionHub(scenario);
-  updateTelemetry(scenario);
-}
-
-// --- Render Chat Messages ---
-function renderChatFeed(scenario) {
-  chatFeed.innerHTML = '';
-
-  scenario.messages.forEach(msg => {
-    const bubble = document.createElement('div');
-    bubble.className = `chat-bubble ${msg.sender === 'child' ? 'outgoing' : 'incoming'}`;
-
-    if (msg.isFlagged && msg.riskLevel === 'warn') {
-      bubble.classList.add('flagged-warn');
-    } else if (msg.isFlagged && msg.riskLevel === 'danger') {
-      bubble.classList.add('flagged-danger');
+    },
+    {
+      scenario: 'coercion',
+      counter: 'Step 5/5 • Privacy & Limits',
+      message: 'On-device heuristics, zero network uploads (CSP connect-src none), and Sauti 116 info.',
+      action: () => {
+        selectScenario('coercion');
+        openModal(modalPrivacy, btnOpenPrivacy);
+      }
     }
+  ];
 
-    if (msg.isImageMock) {
-      bubble.innerHTML = `
-        <div style="font-weight: 600; font-size: 0.76rem; color: #94a3b8; margin-bottom: 4px;">Photo from Alex:</div>
-        <div class="image-shield-card">
-          <div class="blurred-image-placeholder blur-active" id="demo-mock-image">
-            <span style="font-size: 1.5rem;">📷</span>
-            <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 4px;">[Media Filtered by SafeStep UG]</div>
-          </div>
-          <div class="image-shield-overlay" id="demo-image-overlay">
-            <div class="shield-icon-circle">🛡️</div>
-            <div style="font-weight: 700; font-size: 0.78rem; color: #fff; margin-bottom: 2px;">Possible Inappropriate Image</div>
-            <div style="font-size: 0.68rem; color: #cbd5e1; margin-bottom: 8px;">Blocked locally to protect your space.</div>
-            <div style="display: flex; gap: 6px;">
-              <button class="btn-alert-action" id="btn-peek-image">Peek Once</button>
-              <button class="btn-alert-action primary-alert" id="btn-hide-image">Keep Hidden</button>
-            </div>
-          </div>
-        </div>
-        <span class="chat-timestamp">${msg.time}</span>
-      `;
+  // --- Application State ---
+  let currentScenario = 'bullying';
+  let activeSenderMode = 'incoming';
+  let isBreathingActive = false;
+  let breathingInterval = null;
+  let currentSlideIndex = 0;
+  let currentTourIndex = 0;
+  let aiSensitivityThreshold = DEFAULT_THRESHOLD;
+  let selectedAdultId = TRUSTED_ADULTS[0].id;
+  let latestFlaggedContext = null;
+  let lastCustomClassification = null;
+  let savedEvidenceLogs = [];
+  let mutedSenders = new Set();
+  let lastFocusedTrigger = null;
+
+  // --- DOM References ---
+  const scenarioSelector = document.getElementById('scenario-selector');
+  const chatFeed = document.getElementById('chat-messages-feed');
+  const customInput = document.getElementById('custom-message-input');
+  const btnSendMessage = document.getElementById('btn-send-message');
+  const senderModeIncoming = document.getElementById('sender-mode-incoming');
+  const senderModeChild = document.getElementById('sender-mode-child');
+  const contactAvatar = document.getElementById('contact-avatar');
+  const contactName = document.getElementById('contact-name');
+  const contactStatus = document.getElementById('contact-status');
+  const contactMutedBadge = document.getElementById('contact-muted-badge');
+  const sidebarCurrentScenario = document.getElementById('sidebar-current-scenario');
+
+  const guidanceTitle = document.getElementById('guidance-title');
+  const guidanceBody = document.getElementById('guidance-body');
+  const companionEmoji = document.getElementById('companion-emoji');
+  const companionStatusPill = document.getElementById('companion-status-pill');
+
+  const btnBreathe = document.getElementById('btn-action-breathe');
+  const breathingCard = document.getElementById('breathing-card');
+  const breathingCircle = document.getElementById('breathing-circle');
+  const btnMute = document.getElementById('btn-action-mute');
+  const muteActionLabel = document.getElementById('mute-action-label');
+  const btnEvidence = document.getElementById('btn-action-evidence');
+  const btnAdult = document.getElementById('btn-action-adult');
+  const btnFalseAlarm = document.getElementById('btn-false-alarm');
+
+  const telemetryCategory = document.getElementById('telemetry-category');
+  const telemetryConfidence = document.getElementById('telemetry-confidence');
+  const telemetryUncertainty = document.getElementById('telemetry-uncertainty');
+  const telemetryTokensContainer = document.getElementById('telemetry-tokens-container');
+  const aiSensitivitySlider = document.getElementById('ai-sensitivity-slider');
+  const sliderThresholdVal = document.getElementById('slider-threshold-val');
+
+  const scenarioSearchInput = document.getElementById('scenario-search-input');
+  const scenarioSearchResults = document.getElementById('scenario-search-results');
+
+  // Modals
+  const modalAdult = document.getElementById('modal-trusted-adult');
+  const btnCloseAdultModal = document.getElementById('btn-close-adult-modal');
+  const btnCancelAdultModal = document.getElementById('btn-cancel-adult-modal');
+  const btnConfirmSendAdult = document.getElementById('btn-confirm-send-adult');
+  const adultSelectionList = document.getElementById('adult-selection-list');
+  const adultChildNoteInput = document.getElementById('adult-child-note-input');
+  const previewRecipient = document.getElementById('preview-recipient');
+  const previewSnippet = document.getElementById('preview-snippet');
+  const previewSender = document.getElementById('preview-sender');
+  const previewTime = document.getElementById('preview-time');
+  const previewChildNote = document.getElementById('preview-child-note');
+
+  const modalPrivacy = document.getElementById('modal-privacy');
+  const btnOpenPrivacy = document.getElementById('btn-open-privacy');
+  const btnClosePrivacyModal = document.getElementById('btn-close-privacy-modal');
+  const btnClosePrivacyDone = document.getElementById('btn-close-privacy-done');
+
+  const modalPitch = document.getElementById('modal-pitch');
+  const btnOpenPitch = document.getElementById('btn-open-pitch');
+  const btnClosePitchModal = document.getElementById('btn-close-pitch-modal');
+  const pitchSlideContainer = document.getElementById('pitch-slide-container');
+  const btnPrevSlide = document.getElementById('btn-prev-slide');
+  const btnNextSlide = document.getElementById('btn-next-slide');
+  const slideTracker = document.getElementById('slide-tracker');
+
+  const modalVault = document.getElementById('modal-evidence-vault');
+  const btnOpenVault = document.getElementById('btn-open-vault');
+  const btnViewVault = document.getElementById('btn-view-vault');
+  const btnCloseVaultModal = document.getElementById('btn-close-vault-modal');
+  const btnCloseVaultDone = document.getElementById('btn-close-vault-done');
+  const btnClearVault = document.getElementById('btn-clear-vault');
+  const btnExportVault = document.getElementById('btn-export-vault');
+  const vaultItemsContainer = document.getElementById('vault-items-container');
+  const vaultCountBadge = document.getElementById('vault-count-badge');
+  const vaultCountBadgeRight = document.getElementById('vault-count-badge-r');
+  const vaultCount = document.getElementById('vault-count');
+
+  const modalSauti = document.getElementById('modal-sauti-call');
+  const btnCallSautiDemo = document.getElementById('btn-call-sauti-demo');
+  const btnCloseSautiModal = document.getElementById('btn-close-sauti-modal');
+  const btnCloseSautiDone = document.getElementById('btn-close-sauti-done');
+
+  // Tour
+  const btnStartTour = document.getElementById('btn-start-tour');
+  const mobNavTour = document.getElementById('mob-nav-tour');
+  const mobNavVault = document.getElementById('mob-nav-vault');
+  const walkthroughBar = document.getElementById('walkthrough-bar');
+  const tourCounter = document.getElementById('tour-counter');
+  const tourMessage = document.getElementById('tour-message');
+  const btnTourNext = document.getElementById('btn-tour-next');
+  const btnTourExit = document.getElementById('btn-tour-exit');
+
+  // Nav shortcuts
+  const navVaultLink = document.getElementById('nav-vault-link');
+  const navPrivacyLink = document.getElementById('nav-privacy-link');
+  const navPitchLink = document.getElementById('nav-pitch-link');
+
+  const ALL_MODALS = [modalAdult, modalPrivacy, modalPitch, modalVault, modalSauti];
+
+  // --- Initialization ---
+  document.addEventListener('DOMContentLoaded', () => {
+    loadMutedSenders();
+    renderAdultOptions();
+    setupNavigation();
+    setupScenarioButtons();
+    setupChatHandlers();
+    setupActionButtons();
+    setupModals();
+    setupPitchDeck();
+    setupTour();
+    setupEvidenceVault();
+    setupSensitivitySlider();
+    setupDialectLab();
+    setupSearchAndQuickJump();
+
+    selectScenario('bullying');
+    void initVault();
+  });
+
+  // --- Session Storage Helpers (Safe fallback if blocked) ---
+  function readSessionJson(key) {
+    try {
+      const raw = window.sessionStorage.getItem(key);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function writeSessionJson(key, value) {
+    try {
+      window.sessionStorage.setItem(key, JSON.stringify(value));
+    } catch (_err) {
+      // Storage may be unavailable in strict private browsing; continue in memory.
+    }
+  }
+
+  function loadMutedSenders() {
+    const parsed = readSessionJson(MUTED_STORAGE_KEY);
+    if (Array.isArray(parsed)) {
+      mutedSenders = new Set(parsed.filter((item) => typeof item === 'string').slice(0, 50));
+    }
+  }
+
+  function persistMutedSenders() {
+    writeSessionJson(MUTED_STORAGE_KEY, Array.from(mutedSenders));
+  }
+
+  async function initVault() {
+    const stored = readSessionJson(STORAGE_KEY);
+    if (Array.isArray(stored)) {
+      savedEvidenceLogs = stored.filter(validateEvidenceRecord).slice(0, MAX_VAULT_ITEMS);
     } else {
-      bubble.innerHTML = `
-        <div>${escapeHtml(msg.text)}</div>
-        <span class="chat-timestamp">${msg.time}</span>
-      `;
+      const seed = await createEvidenceRecord({
+        incidentId: 'INC-842910',
+        timestamp: '2026-10-06T09:42:15.000Z',
+        sender: 'Alex M. (Classmate)',
+        textSnippet: "Everyone in our class thinks you're completely useless. No one wants you in our science project group.",
+        riskType: 'Bullying Concern (Insults / Exclusion)'
+      });
+      savedEvidenceLogs = [seed];
+      persistVault();
     }
+    updateVaultUI();
+  }
 
-    chatFeed.appendChild(bubble);
+  function persistVault() {
+    writeSessionJson(STORAGE_KEY, savedEvidenceLogs.slice(0, MAX_VAULT_ITEMS));
+  }
 
-    // If flagged, append On-Device Alert Card right under the message
-    if (msg.isFlagged) {
-      const alertCard = document.createElement('div');
-      alertCard.className = 'on-device-alert-card';
-
-      const tagClass = msg.riskLevel === 'danger' ? 'danger' : 'warn';
-      const tagText = msg.riskLevel === 'danger' ? 'Serious Risk Indicator' : 'Bullying Concern';
-
-      alertCard.innerHTML = `
-        <div class="alert-header">
-          <span class="alert-category-tag ${tagClass}">
-            <span>${msg.riskLevel === 'danger' ? '🚨' : '⚠️'}</span>
-            <span>${tagText}</span>
-          </span>
-          <span class="alert-confidence">${scenario.confidence} signal • Advisory</span>
-        </div>
-        <div class="alert-message-text">${msg.explanation || "This message may be hurtful or unsafe."}</div>
-        <div class="alert-quick-actions">
-          <button class="btn-alert-action primary-alert" onclick="openTrustedAdultModal()">Talk to Trusted Adult</button>
-          <button class="btn-alert-action" onclick="triggerMuteAction()">Mute Contact</button>
-          <button class="btn-alert-action" onclick="triggerFalseAlarmAction()">Dismiss</button>
-        </div>
-      `;
-      chatFeed.appendChild(alertCard);
-    }
-  });
-
-  // Attach Image Mock listeners if present
-  const btnPeek = document.getElementById('btn-peek-image');
-  const btnHide = document.getElementById('btn-hide-image');
-  const imgPlaceholder = document.getElementById('demo-mock-image');
-  const imgOverlay = document.getElementById('demo-image-overlay');
-
-  if (btnPeek && btnHide && imgPlaceholder && imgOverlay) {
-    btnPeek.addEventListener('click', () => {
-      imgOverlay.style.display = 'none';
-      imgPlaceholder.classList.remove('blur-active');
-      showToast("Cautious Peek active. Image remains safely simulated.");
+  // --- Unified Tab & Sidebar Navigation ---
+  function switchTab(tabId) {
+    const panes = document.querySelectorAll('.tab-pane');
+    panes.forEach((pane) => {
+      const isActive = pane.id === tabId;
+      pane.classList.toggle('active', isActive);
+      pane.hidden = !isActive;
     });
-    btnHide.addEventListener('click', () => {
-      imgOverlay.style.display = 'flex';
-      imgPlaceholder.classList.add('blur-active');
-      showToast("Image safely shielded.");
+
+    document.querySelectorAll('.x-inner-tab').forEach((btn) => {
+      const isActive = btn.dataset.tab === tabId;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', String(isActive));
+    });
+
+    document.querySelectorAll('.x-nav-item[data-tab-target]').forEach((btn) => {
+      const isActive = btn.dataset.tabTarget === tabId;
+      btn.classList.toggle('active', isActive);
+      if (isActive) {
+        btn.setAttribute('aria-current', 'page');
+      } else {
+        btn.removeAttribute('aria-current');
+      }
+    });
+
+    document.querySelectorAll('.x-mobile-nav-item[data-tab-target]').forEach((btn) => {
+      const isActive = btn.dataset.tabTarget === tabId;
+      btn.classList.toggle('active', isActive);
     });
   }
 
-  // Auto-scroll to bottom of chat
-  chatFeed.scrollTop = chatFeed.scrollHeight;
-}
+  function setupNavigation() {
+    document.querySelectorAll('.x-inner-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
 
-// --- Companion Hub Updates ---
-function updateCompanionHub(scenario) {
-  guidanceTitle.textContent = scenario.guidanceTitle;
-  guidanceBody.textContent = scenario.guidanceBody;
+    document.querySelectorAll('.x-nav-item[data-tab-target], .x-mobile-nav-item[data-tab-target]').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tabTarget));
+    });
 
-  if (scenario.status === 'safe') {
-    companionEmoji.textContent = '😊';
-  } else if (scenario.status === 'warn') {
-    companionEmoji.textContent = '🤝';
-  } else {
-    companionEmoji.textContent = '🛡️';
+    if (navVaultLink) {
+      navVaultLink.addEventListener('click', () => openVaultModal(navVaultLink));
+    }
+    if (navPrivacyLink) {
+      navPrivacyLink.addEventListener('click', () => openModal(modalPrivacy, navPrivacyLink));
+    }
+    if (navPitchLink) {
+      navPitchLink.addEventListener('click', () => openPitchModal(navPitchLink));
+    }
+    if (mobNavVault) {
+      mobNavVault.addEventListener('click', () => openVaultModal(mobNavVault));
+    }
+    if (mobNavTour) {
+      mobNavTour.addEventListener('click', startTour);
+    }
   }
 
-  // Reset breathing card
-  stopBreathing();
-}
-
-// --- Telemetry Updates ---
-function updateTelemetry(scenario) {
-  telemetryCategory.textContent = scenario.category;
-  telemetryConfidence.textContent = scenario.confidence;
-  telemetryUncertainty.textContent = scenario.uncertainty;
-
-  if (scenario.status === 'safe') {
-    telemetryCategory.style.color = '#10b981';
-  } else if (scenario.status === 'warn') {
-    telemetryCategory.style.color = '#f59e0b';
-  } else {
-    telemetryCategory.style.color = '#f43f5e';
+  // --- Scenario Selection ---
+  function setupScenarioButtons() {
+    scenarioSelector.querySelectorAll('.x-scenario-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        selectScenario(tab.dataset.scenario);
+      });
+    });
   }
 
-  telemetryTokensContainer.innerHTML = '';
-  scenario.tokens.forEach(tok => {
-    const span = document.createElement('span');
-    span.className = `token-tag ${tok.weight}`;
-    span.textContent = `${tok.word} ${tok.score ? `(${tok.score})` : ''}`;
-    telemetryTokensContainer.appendChild(span);
-  });
-}
+  function selectScenario(scenarioKey) {
+    const scenario = SCENARIOS[scenarioKey];
+    if (!scenario) return;
 
-// --- User-Controlled Next-Step Actions ---
-function setupActionButtons() {
-  btnBreathe.addEventListener('click', toggleBreathing);
-  btnMute.addEventListener('click', triggerMuteAction);
-  btnEvidence.addEventListener('click', triggerEvidenceSave);
-  btnAdult.addEventListener('click', openTrustedAdultModal);
-  btnFalseAlarm.addEventListener('click', triggerFalseAlarmAction);
-}
+    currentScenario = scenarioKey;
+    lastCustomClassification = null;
 
-function toggleBreathing() {
-  if (isBreathingActive) {
-    stopBreathing();
-  } else {
-    startBreathing();
-  }
-}
+    scenarioSelector.querySelectorAll('.x-scenario-tab').forEach((tab) => {
+      const isActive = tab.dataset.scenario === scenarioKey;
+      tab.classList.toggle('active', isActive);
+      tab.setAttribute('aria-selected', String(isActive));
+    });
 
-function startBreathing() {
-  isBreathingActive = true;
-  breathingCard.style.display = 'block';
-  btnBreathe.style.borderColor = 'var(--accent-cyan)';
-  
-  let phase = 0;
-  const phases = ['Inhale gently...', 'Hold calmly...', 'Exhale slowly...', 'Rest...'];
-  breathingCircle.textContent = phases[0];
+    contactAvatar.textContent = scenario.avatarInitials;
+    contactName.textContent = scenario.sender;
+    sidebarCurrentScenario.textContent = scenario.shortName;
+    syncMutedUI(scenario.sender);
 
-  breathingInterval = setInterval(() => {
-    phase = (phase + 1) % phases.length;
-    breathingCircle.textContent = phases[phase];
-  }, 2500);
+    const flaggedMessage = [...scenario.messages].reverse().find((m) => m.isFlagged) || scenario.messages[scenario.messages.length - 1];
+    latestFlaggedContext = {
+      sender: scenario.sender,
+      text: flaggedMessage.isImageMock ? '[Simulated Filtered Image]' : (flaggedMessage.text || ''),
+      time: flaggedMessage.time || getCurrentTimeLabel(),
+      riskType: scenario.category
+    };
 
-  showToast("Breathing guide activated. Take your time.");
-}
-
-function stopBreathing() {
-  isBreathingActive = false;
-  if (breathingInterval) clearInterval(breathingInterval);
-  breathingCard.style.display = 'none';
-  btnBreathe.style.borderColor = '';
-}
-
-function triggerMuteAction() {
-  showToast("🔕 Alex M. has been muted locally. You will not receive notifications.");
-}
-
-function triggerEvidenceSave() {
-  const timestamp = new Date().toISOString();
-  const scenario = SCENARIOS[currentScenario];
-  const lastMessage = scenario.messages[scenario.messages.length - 1];
-  
-  // Create simulated local cryptographic integrity seal
-  const randomHex = Array.from({length: 8}, () => Math.floor(Math.random()*65536).toString(16).padStart(4, '0')).join('');
-  const evidenceRecord = {
-    incidentId: 'INC-' + Math.floor(100000 + Math.random() * 900000),
-    timestamp: timestamp,
-    sender: scenario.sender,
-    textSnippet: lastMessage.text || "[Filtered Media Mock]",
-    deviceIntegrityHash: "SHA256:" + randomHex,
-    storedLocation: "Sandboxed Local Storage (0 bytes transmitted)",
-    riskType: scenario.category
-  };
-
-  savedEvidenceLogs.unshift(evidenceRecord);
-  updateVaultUI();
-  showToast(`💾 Incident #${evidenceRecord.incidentId} securely saved to device storage only!`);
-}
-
-function triggerFalseAlarmAction() {
-  showToast("↩️ Feedback noted! AI sensitivity adjusted for friendly banter.");
-  // Visually tone down warning
-  const alertCard = document.querySelector('.on-device-alert-card');
-  if (alertCard) {
-    alertCard.style.opacity = '0.5';
-    alertCard.innerHTML = `
-      <div style="color: #34d399; font-weight: 600; font-size: 0.74rem;">
-        ✓ Marked as Friendly Teasing. No actions taken.
-      </div>
-    `;
-  }
-}
-
-// --- Live Chat Testing & Dynamic Classification Engine ---
-function setupChatHandlers() {
-  btnSendMessage.addEventListener('click', handleUserCustomMessage);
-  customInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') handleUserCustomMessage();
-  });
-}
-
-function handleUserCustomMessage() {
-  const text = customInput.value.trim();
-  if (!text) return;
-
-  // Add outgoing message bubble
-  const now = new Date();
-  const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-
-  const bubble = document.createElement('div');
-  bubble.className = 'chat-bubble outgoing';
-  bubble.innerHTML = `
-    <div>${escapeHtml(text)}</div>
-    <span class="chat-timestamp">${timeStr}</span>
-  `;
-  chatFeed.appendChild(bubble);
-  customInput.value = '';
-
-  chatFeed.scrollTop = chatFeed.scrollHeight;
-
-  // Simulate incoming test response or run on-device NLP classification
-  setTimeout(() => {
-    classifyAndRespond(text, timeStr);
-  }, 400);
-}
-
-// On-Device Heuristic Classifier Engine
-function classifyAndRespond(incomingText, timeStr) {
-  const lower = incomingText.toLowerCase();
-
-  let riskCategory = 'safe';
-  let confidence = '92.4%';
-  let uncertainty = '± 7.6%';
-  let explanation = '';
-  let tokens = [];
-
-  // 1. Sexual solicitation keywords
-  if (lower.includes('no clothes') || lower.includes('naked') || lower.includes('bedroom') || lower.includes('secret') || lower.includes('private pic')) {
-    riskCategory = 'danger';
-    confidence = '96.2%';
-    uncertainty = '± 3.8%';
-    explanation = "Severe risk: detected solicitation for private images and secrecy demands.";
-    tokens = [
-      { word: 'private/clothes', weight: 'risk-high', score: '+0.75' },
-      { word: 'secret demand', weight: 'risk-high', score: '+0.60' }
-    ];
-  } 
-  // 2. Coercion / Extortion keywords
-  else if (lower.includes('money') || lower.includes('ugx') || lower.includes('airtime') || lower.includes('or else') || lower.includes('tell everyone') || lower.includes('leak')) {
-    riskCategory = 'danger';
-    confidence = '91.8%';
-    uncertainty = '± 8.2%';
-    explanation = "High risk: detected coercive language or financial extortion.";
-    tokens = [
-      { word: 'blackmail marker', weight: 'risk-high', score: '+0.55' },
-      { word: 'threat condition', weight: 'risk-high', score: '+0.50' }
-    ];
-  }
-  // 3. Bullying / Insults
-  else if (lower.includes('useless') || lower.includes('ugly') || lower.includes('hate you') || lower.includes('loser') || lower.includes('idiot') || lower.includes('nobody likes')) {
-    riskCategory = 'warn';
-    confidence = '86.5%';
-    uncertainty = '± 13.5%';
-    explanation = "Bullying concern: detected derogatory or exclusionary terms.";
-    tokens = [
-      { word: 'insult token', weight: 'risk-med', score: '+0.45' },
-      { word: 'social hostility', weight: 'risk-med', score: '+0.40' }
-    ];
-  }
-  // 4. Safe / Benign
-  else {
-    riskCategory = 'safe';
-    confidence = '94.0%';
-    uncertainty = '± 6.0%';
-    tokens = [{ word: 'standard conversation', weight: 'neutral', score: '0.00' }];
+    renderChatFeed(scenario);
+    updateCompanionHub(scenario);
+    renderTelemetry({
+      category: scenario.category,
+      confidence: scenario.confidence,
+      uncertainty: scenario.uncertainty,
+      riskLevel: scenario.status,
+      tokens: scenario.tokens
+    });
   }
 
-  // Update Telemetry Panel
-  telemetryCategory.textContent = riskCategory === 'safe' ? 'Low Concern' : (riskCategory === 'warn' ? 'Bullying Concern' : 'Serious Risk Indicator');
-  telemetryConfidence.textContent = confidence;
-  telemetryUncertainty.textContent = uncertainty;
-  telemetryCategory.style.color = riskCategory === 'safe' ? '#10b981' : (riskCategory === 'warn' ? '#f59e0b' : '#f43f5e');
+  function syncMutedUI(sender) {
+    const isMuted = mutedSenders.has(getMutedKey(sender));
+    contactMutedBadge.hidden = !isMuted;
+    contactStatus.textContent = isMuted ? 'Notifications muted locally' : 'Simulated chat';
+    muteActionLabel.textContent = isMuted ? 'Unmute Contact' : 'Mute Contact';
+  }
 
-  telemetryTokensContainer.innerHTML = '';
-  tokens.forEach(tok => {
-    const span = document.createElement('span');
-    span.className = `token-tag ${tok.weight}`;
-    span.textContent = `${tok.word} (${tok.score})`;
-    telemetryTokensContainer.appendChild(span);
-  });
-
-  // If risk detected, inject incoming alert
-  if (riskCategory !== 'safe') {
+  // --- Chat & Alert Rendering (Event Delegation, No Inline Handlers) ---
+  function createAlertCard(options) {
     const alertCard = document.createElement('div');
     alertCard.className = 'on-device-alert-card';
-    const tagClass = riskCategory === 'danger' ? 'danger' : 'warn';
-    const tagText = riskCategory === 'danger' ? 'Serious Risk Indicator' : 'Bullying Concern';
 
-    alertCard.innerHTML = `
-      <div class="alert-header">
-        <span class="alert-category-tag ${tagClass}">
-          <span>${riskCategory === 'danger' ? '🚨' : '⚠️'}</span>
-          <span>${tagText}</span>
-        </span>
-        <span class="alert-confidence">${confidence} signal • Advisory</span>
-      </div>
-      <div class="alert-message-text">${explanation}</div>
-      <div class="alert-quick-actions">
-        <button class="btn-alert-action primary-alert" onclick="openTrustedAdultModal()">Talk to Trusted Adult</button>
-        <button class="btn-alert-action" onclick="triggerMuteAction()">Mute Contact</button>
-        <button class="btn-alert-action" onclick="triggerFalseAlarmAction()">Dismiss</button>
-      </div>
-    `;
-    chatFeed.appendChild(alertCard);
+    const header = document.createElement('div');
+    header.className = 'alert-header';
+
+    const tag = document.createElement('span');
+    const levelClass = options.riskLevel === 'danger' ? 'danger' : 'warn';
+    tag.className = `alert-category-tag ${levelClass}`;
+    tag.textContent = `${options.riskLevel === 'danger' ? '🚨' : '⚠️'} ${options.tagText}`;
+
+    const conf = document.createElement('span');
+    conf.className = 'alert-confidence';
+    conf.textContent = `${options.confidence} • Advisory`;
+
+    header.appendChild(tag);
+    header.appendChild(conf);
+    alertCard.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'alert-message-text';
+    body.textContent = options.explanation || 'This message may be hurtful or unsafe.';
+    alertCard.appendChild(body);
+
+    if (options.disclaimer) {
+      const disclaimer = document.createElement('div');
+      disclaimer.className = 'alert-disclaimer-text';
+      disclaimer.textContent = `⚠️ ${options.disclaimer}`;
+      alertCard.appendChild(disclaimer);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'alert-quick-actions';
+
+    const btnTalk = document.createElement('button');
+    btnTalk.type = 'button';
+    btnTalk.className = 'btn-alert-action primary-alert';
+    btnTalk.dataset.alertAction = 'adult';
+    btnTalk.textContent = 'Talk to Trusted Adult';
+
+    const btnMuteCard = document.createElement('button');
+    btnMuteCard.type = 'button';
+    btnMuteCard.className = 'btn-alert-action';
+    btnMuteCard.dataset.alertAction = 'mute';
+    btnMuteCard.textContent = 'Mute Contact';
+
+    const btnDismiss = document.createElement('button');
+    btnDismiss.type = 'button';
+    btnDismiss.className = 'btn-alert-action';
+    btnDismiss.dataset.alertAction = 'dismiss';
+    btnDismiss.textContent = 'Dismiss';
+
+    actions.appendChild(btnTalk);
+    actions.appendChild(btnMuteCard);
+    actions.appendChild(btnDismiss);
+    alertCard.appendChild(actions);
+
+    return alertCard;
+  }
+
+  function renderChatFeed(scenario) {
+    chatFeed.innerHTML = '';
+
+    scenario.messages.forEach((msg) => {
+      const bubble = document.createElement('div');
+      bubble.className = `chat-bubble ${msg.sender === 'child' ? 'outgoing' : 'incoming'}`;
+      if (msg.isFlagged && msg.riskLevel === 'warn') {
+        bubble.classList.add('flagged-warn');
+      } else if (msg.isFlagged && msg.riskLevel === 'danger') {
+        bubble.classList.add('flagged-danger');
+      }
+
+      if (msg.isImageMock) {
+        const label = document.createElement('div');
+        label.className = 'image-mock-label';
+        label.textContent = `Photo from ${scenario.sender}:`;
+
+        const card = document.createElement('div');
+        card.className = 'image-shield-card';
+
+        const placeholder = document.createElement('div');
+        placeholder.className = 'blurred-image-placeholder blur-active';
+        placeholder.id = 'demo-mock-image';
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'image-mock-icon';
+        iconSpan.textContent = '📷';
+        const caption = document.createElement('div');
+        caption.className = 'image-mock-caption';
+        caption.textContent = '[Synthetic Media Placeholder — No Real Image]';
+        placeholder.appendChild(iconSpan);
+        placeholder.appendChild(caption);
+
+        const overlay = document.createElement('div');
+        overlay.className = 'image-shield-overlay';
+        overlay.id = 'demo-image-overlay';
+
+        const shieldCircle = document.createElement('div');
+        shieldCircle.className = 'shield-icon-circle';
+        shieldCircle.textContent = '🛡️';
+
+        const oTitle = document.createElement('div');
+        oTitle.className = 'image-overlay-title';
+        oTitle.textContent = 'Possible Inappropriate Image';
+
+        const oDesc = document.createElement('div');
+        oDesc.className = 'image-overlay-desc';
+        oDesc.textContent = 'Blurred locally in this prototype simulation.';
+
+        const oBtns = document.createElement('div');
+        oBtns.className = 'image-overlay-btns';
+
+        const btnPeek = document.createElement('button');
+        btnPeek.type = 'button';
+        btnPeek.className = 'btn-alert-action';
+        btnPeek.dataset.imageAction = 'peek';
+        btnPeek.textContent = 'Peek Once';
+
+        const btnHide = document.createElement('button');
+        btnHide.type = 'button';
+        btnHide.className = 'btn-alert-action primary-alert';
+        btnHide.dataset.imageAction = 'hide';
+        btnHide.textContent = 'Keep Hidden';
+
+        oBtns.appendChild(btnPeek);
+        oBtns.appendChild(btnHide);
+        overlay.appendChild(shieldCircle);
+        overlay.appendChild(oTitle);
+        overlay.appendChild(oDesc);
+        overlay.appendChild(oBtns);
+
+        card.appendChild(placeholder);
+        card.appendChild(overlay);
+        bubble.appendChild(label);
+        bubble.appendChild(card);
+      } else {
+        const textNode = document.createElement('div');
+        textNode.textContent = msg.text;
+        bubble.appendChild(textNode);
+      }
+
+      const timeEl = document.createElement('span');
+      timeEl.className = 'chat-timestamp';
+      timeEl.textContent = msg.time;
+      bubble.appendChild(timeEl);
+
+      chatFeed.appendChild(bubble);
+
+      if (msg.isFlagged) {
+        chatFeed.appendChild(
+          createAlertCard({
+            riskLevel: msg.riskLevel,
+            tagText: msg.riskLevel === 'danger' ? 'Serious Risk Indicator' : 'Bullying Concern',
+            confidence: scenario.confidence,
+            explanation: msg.explanation
+          })
+        );
+      }
+    });
+
     chatFeed.scrollTop = chatFeed.scrollHeight;
   }
-}
 
-// --- Modals Management ---
-function setupModals() {
-  // Adult Modal
-  btnCloseAdultModal.addEventListener('click', closeTrustedAdultModal);
-  btnCancelAdultModal.addEventListener('click', closeTrustedAdultModal);
-  btnConfirmSendAdult.addEventListener('click', confirmAdultEscalation);
-
-  // Adult Options selection
-  const options = adultSelectionList.querySelectorAll('.adult-option');
-  options.forEach(opt => {
-    opt.addEventListener('click', () => {
-      options.forEach(o => o.classList.remove('selected'));
-      opt.classList.add('selected');
-      const adultName = opt.querySelector('h4').textContent;
-      previewRecipient.textContent = adultName;
-    });
-  });
-
-  // Privacy Modal
-  btnOpenPrivacy.addEventListener('click', openPrivacyModal);
-  btnClosePrivacyModal.addEventListener('click', closePrivacyModal);
-  btnClosePrivacyDone.addEventListener('click', closePrivacyModal);
-
-  // Pitch Deck Modal
-  btnOpenPitch.addEventListener('click', openPitchModal);
-  btnClosePitchModal.addEventListener('click', closePitchModal);
-
-  // Sauti 116 Hotline Simulator
-  if (btnCallSautiDemo) {
-    btnCallSautiDemo.addEventListener('click', openSautiModal);
-  }
-  if (btnCloseSautiModal) {
-    btnCloseSautiModal.addEventListener('click', closeSautiModal);
-  }
-  if (btnCloseSautiDone) {
-    btnCloseSautiDone.addEventListener('click', closeSautiModal);
-  }
-
-  // Keyboard navigation for Pitch Deck and Modals
-  document.addEventListener('keydown', (e) => {
-    if (modalPitch.classList.contains('open')) {
-      if (e.key === 'ArrowLeft' && currentSlideIndex > 0) {
-        currentSlideIndex--;
-        renderPitchSlide(currentSlideIndex);
-      } else if (e.key === 'ArrowRight' && currentSlideIndex < PITCH_SLIDES.length - 1) {
-        currentSlideIndex++;
-        renderPitchSlide(currentSlideIndex);
-      } else if (e.key === 'Escape') {
-        closePitchModal();
+  function handleChatFeedClick(event) {
+    const alertBtn = event.target.closest('[data-alert-action]');
+    if (alertBtn) {
+      const action = alertBtn.dataset.alertAction;
+      const card = alertBtn.closest('.on-device-alert-card');
+      if (action === 'adult') {
+        openModal(modalAdult, alertBtn);
+      } else if (action === 'mute') {
+        toggleMuteCurrentSender();
+      } else if (action === 'dismiss') {
+        dismissAlertCard(card);
       }
-    } else if (e.key === 'Escape') {
-      closeTrustedAdultModal();
-      closePrivacyModal();
-      closeEvidenceVaultModal();
-      closeSautiModal();
+      return;
     }
-  });
-}
 
-function openTrustedAdultModal() {
-  // Update preview snippet based on current scenario
-  const scenario = SCENARIOS[currentScenario];
-  const lastMsg = scenario.messages[scenario.messages.length - 1];
-  previewSnippet.textContent = lastMsg.text ? `"${lastMsg.text.slice(0, 48)}..."` : "[Filtered Image Media]";
-  modalAdult.classList.add('open');
-}
-
-function closeTrustedAdultModal() {
-  modalAdult.classList.remove('open');
-}
-
-function confirmAdultEscalation() {
-  closeTrustedAdultModal();
-  showToast("✅ Trusted Adult request sent! A guardian has been invited to check in with you safely.");
-}
-
-function openPrivacyModal() {
-  modalPrivacy.classList.add('open');
-}
-
-function closePrivacyModal() {
-  modalPrivacy.classList.remove('open');
-}
-
-function openPitchModal() {
-  renderPitchSlide(currentSlideIndex);
-  modalPitch.classList.add('open');
-}
-
-function closePitchModal() {
-  modalPitch.classList.remove('open');
-}
-
-// --- Pitch Deck Slide Viewer ---
-function setupPitchDeck() {
-  btnPrevSlide.addEventListener('click', () => {
-    if (currentSlideIndex > 0) {
-      currentSlideIndex--;
-      renderPitchSlide(currentSlideIndex);
+    const imageBtn = event.target.closest('[data-image-action]');
+    if (imageBtn) {
+      const placeholder = document.getElementById('demo-mock-image');
+      const overlay = document.getElementById('demo-image-overlay');
+      if (!placeholder || !overlay) return;
+      if (imageBtn.dataset.imageAction === 'peek') {
+        overlay.classList.add('is-hidden');
+        placeholder.classList.remove('blur-active');
+        showToast('Previewing synthetic placeholder only. No real image is loaded.');
+      } else {
+        overlay.classList.remove('is-hidden');
+        placeholder.classList.add('blur-active');
+        showToast('Image mock kept hidden.');
+      }
     }
-  });
-
-  btnNextSlide.addEventListener('click', () => {
-    if (currentSlideIndex < PITCH_SLIDES.length - 1) {
-      currentSlideIndex++;
-      renderPitchSlide(currentSlideIndex);
-    }
-  });
-}
-
-function renderPitchSlide(idx) {
-  const slide = PITCH_SLIDES[idx];
-  slideTracker.textContent = `Slide ${idx + 1} of ${PITCH_SLIDES.length}`;
-
-  pitchSlideContainer.innerHTML = `
-    <div class="slide-number-badge">${slide.number}</div>
-    <h3 class="slide-heading">${slide.heading}</h3>
-    <ul class="slide-bullets">
-      ${slide.bullets.map(b => `<li>${b}</li>`).join('')}
-    </ul>
-    <div class="slide-speaker-notes">
-      <strong>Speaker Note:</strong> ${slide.notes}
-    </div>
-  `;
-
-  btnPrevSlide.disabled = idx === 0;
-  btnNextSlide.disabled = idx === PITCH_SLIDES.length - 1;
-}
-
-// --- 90-Second Walkthrough Tour ---
-function setupTour() {
-  btnStartTour.addEventListener('click', startTour);
-  btnTourNext.addEventListener('click', nextTourStep);
-  btnTourExit.addEventListener('click', stopTour);
-}
-
-function startTour() {
-  isTourActive = true;
-  currentTourIndex = 0;
-  walkthroughBar.style.display = 'flex';
-  renderTourStep(currentTourIndex);
-}
-
-function stopTour() {
-  isTourActive = false;
-  walkthroughBar.style.display = 'none';
-  closeTrustedAdultModal();
-  closePrivacyModal();
-}
-
-function nextTourStep() {
-  if (currentTourIndex < TOUR_STEPS.length - 1) {
-    currentTourIndex++;
-    renderTourStep(currentTourIndex);
-  } else {
-    stopTour();
-    showToast("🎉 90-Second Demo Walkthrough Complete!");
-  }
-}
-
-function renderTourStep(idx) {
-  const step = TOUR_STEPS[idx];
-  tourCounter.textContent = step.counter;
-  tourMessage.textContent = step.message;
-
-  if (step.scenario) {
-    selectScenario(step.scenario);
   }
 
-  if (step.action) {
-    step.action();
-  }
-}
+  // --- Companion Hub & Telemetry Updates ---
+  function updateCompanionHub(scenario) {
+    guidanceTitle.textContent = scenario.guidanceTitle;
+    guidanceBody.textContent = scenario.guidanceBody;
 
-// --- Toast Notifications ---
-function showToast(msg) {
-  const container = document.getElementById('toast-container');
-  const toast = document.createElement('div');
-  toast.className = 'toast-notice';
-  toast.innerHTML = `
-    <span>🛡️</span>
-    <span>${escapeHtml(msg)}</span>
-  `;
-  container.appendChild(toast);
-
-  setTimeout(() => {
-    toast.style.opacity = '0';
-    toast.style.transform = 'translateY(10px)';
-    setTimeout(() => toast.remove(), 300);
-  }, 3500);
-}
-
-// Helper to escape HTML characters
-function escapeHtml(str) {
-  if (!str) return '';
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
-// --- Encrypted Local Evidence Vault Logic ---
-function setupEvidenceVault() {
-  if (btnOpenVault) btnOpenVault.addEventListener('click', openEvidenceVaultModal);
-  if (btnViewVault) btnViewVault.addEventListener('click', openEvidenceVaultModal);
-  if (btnCloseVaultModal) btnCloseVaultModal.addEventListener('click', closeEvidenceVaultModal);
-  if (btnCloseVaultDone) btnCloseVaultDone.addEventListener('click', closeEvidenceVaultModal);
-  if (btnClearVault) btnClearVault.addEventListener('click', clearAllVaultData);
-  if (btnExportVault) btnExportVault.addEventListener('click', exportVaultFile);
-}
-
-function openEvidenceVaultModal() {
-  updateVaultUI();
-  modalVault.classList.add('open');
-}
-
-function closeEvidenceVaultModal() {
-  modalVault.classList.remove('open');
-}
-
-function updateVaultUI() {
-  if (vaultCountBadge) vaultCountBadge.textContent = savedEvidenceLogs.length;
-  if (vaultCount) vaultCount.textContent = savedEvidenceLogs.length;
-
-  if (!vaultItemsContainer) return;
-
-  if (savedEvidenceLogs.length === 0) {
-    vaultItemsContainer.innerHTML = `
-      <div class="vault-empty-state">
-        <span>🛡️</span>
-        <h4 style="color: #cbd5e1; font-size: 0.9rem; margin-bottom: 4px;">Evidence Vault is Clean</h4>
-        <p style="font-size: 0.76rem;">No incidents recorded on this device. When you tap "Save Local Evidence", encrypted incident logs will appear here without any cloud transmission.</p>
-      </div>
-    `;
-    return;
-  }
-
-  vaultItemsContainer.innerHTML = '';
-  savedEvidenceLogs.forEach(item => {
-    const el = document.createElement('div');
-    el.className = 'vault-item';
-    el.innerHTML = `
-      <div class="vault-item-header">
-        <span class="vault-incident-badge">${escapeHtml(item.incidentId)}</span>
-        <span class="vault-timestamp">${new Date(item.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} • ${new Date(item.timestamp).toLocaleDateString()}</span>
-      </div>
-      <div class="vault-snippet-text">${escapeHtml(item.textSnippet)}</div>
-      <div class="vault-meta-row">
-        <span>Contact: <strong>${escapeHtml(item.sender)}</strong></span>
-        <span style="color: #38bdf8;">${escapeHtml(item.riskType || 'Flagged Risk')}</span>
-      </div>
-      <div class="vault-meta-row" style="margin-top: 4px;">
-        <span class="vault-hash-code">${escapeHtml(item.deviceIntegrityHash)}</span>
-        <span style="color: #34d399; font-size: 0.65rem;">${escapeHtml(item.storedLocation)}</span>
-      </div>
-      <div class="vault-actions-row">
-        <button class="btn-shred" onclick="shredVaultRecord('${item.incidentId}')">🗑️ Shred Locally</button>
-      </div>
-    `;
-    vaultItemsContainer.appendChild(el);
-  });
-}
-
-function shredVaultRecord(incidentId) {
-  savedEvidenceLogs = savedEvidenceLogs.filter(i => i.incidentId !== incidentId);
-  updateVaultUI();
-  showToast(`🗑️ Incident #${incidentId} permanently shredded from device.`);
-}
-
-function clearAllVaultData() {
-  if (savedEvidenceLogs.length === 0) {
-    showToast("Evidence vault is already empty.");
-    return;
-  }
-  savedEvidenceLogs = [];
-  updateVaultUI();
-  showToast("🧹 All local incident evidence records wiped from device.");
-}
-
-function exportVaultFile() {
-  if (savedEvidenceLogs.length === 0) {
-    showToast("No evidence records to export.");
-    return;
-  }
-
-  const exportPacket = {
-    standard: "SafeStep UG Privacy-Preserving Safeguarding Incident Record",
-    jurisdictionCompliance: "Uganda Data Protection and Privacy Act 2019 (Section 3)",
-    generatedAt: new Date().toISOString(),
-    totalIncidents: savedEvidenceLogs.length,
-    storagePolicy: "Sandboxed Local Client Storage Only — Zero Cloud Transmission",
-    incidents: savedEvidenceLogs
-  };
-
-  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportPacket, null, 2));
-  const downloadAnchor = document.createElement('a');
-  downloadAnchor.setAttribute("href", dataStr);
-  downloadAnchor.setAttribute("download", `safestep-incident-vault-${Date.now()}.json`);
-  document.body.appendChild(downloadAnchor);
-  downloadAnchor.click();
-  downloadAnchor.remove();
-
-  showToast("📁 Sealed local case file exported successfully!");
-}
-
-// --- Sauti 116 Emergency Call Simulator ---
-function openSautiModal() {
-  modalSauti.classList.add('open');
-}
-
-function closeSautiModal() {
-  modalSauti.classList.remove('open');
-}
-
-// --- Sensitivity Slider Calibration ---
-function setupSensitivitySlider() {
-  if (!aiSensitivitySlider || !sliderThresholdVal) return;
-
-  aiSensitivitySlider.addEventListener('input', (e) => {
-    aiSensitivityThreshold = parseFloat(e.target.value);
-    if (aiSensitivityThreshold <= 0.60) {
-      sliderThresholdVal.textContent = `High Sensitivity (${aiSensitivityThreshold.toFixed(2)})`;
-      sliderThresholdVal.style.color = '#f59e0b';
-    } else if (aiSensitivityThreshold <= 0.80) {
-      sliderThresholdVal.textContent = `Balanced (${aiSensitivityThreshold.toFixed(2)})`;
-      sliderThresholdVal.style.color = '#38bdf8';
+    companionEmoji.classList.remove('mood-safe', 'mood-warn', 'mood-danger');
+    if (scenario.status === 'safe') {
+      companionEmoji.classList.add('mood-safe');
+      companionStatusPill.textContent = 'Low Concern';
+    } else if (scenario.status === 'warn') {
+      companionEmoji.classList.add('mood-warn');
+      companionStatusPill.textContent = 'Advisory Signal';
     } else {
-      sliderThresholdVal.textContent = `Conservative (${aiSensitivityThreshold.toFixed(2)})`;
-      sliderThresholdVal.style.color = '#10b981';
+      companionEmoji.classList.add('mood-danger');
+      companionStatusPill.textContent = 'High-Risk Flag';
     }
 
-    // Dynamic adjustment notification
-    telemetryUncertainty.textContent = `± ${(100 - (aiSensitivityThreshold * 100)).toFixed(1)}% (Calibrated)`;
-  });
-}
+    stopBreathing();
+  }
 
-// --- Ugandan Dialect & Language Evaluation Lab ---
-function setupDialectLab() {
-  const sampleButtons = document.querySelectorAll('.dialect-sample-btn');
-  sampleButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const dialectKey = btn.getAttribute('data-dialect');
-      runDialectEvaluation(dialectKey);
+  function renderTelemetry(data) {
+    telemetryCategory.textContent = data.category;
+    telemetryCategory.dataset.risk = data.riskLevel || 'safe';
+    telemetryConfidence.textContent = data.confidence;
+    telemetryUncertainty.textContent = data.uncertainty;
+
+    telemetryTokensContainer.innerHTML = '';
+    const tokens = Array.isArray(data.tokens) ? data.tokens : [];
+    if (tokens.length === 0) {
+      const empty = document.createElement('span');
+      empty.className = 'token-tag neutral';
+      empty.textContent = 'no-rules-matched';
+      telemetryTokensContainer.appendChild(empty);
+      return;
+    }
+
+    tokens.forEach((tok) => {
+      const span = document.createElement('span');
+      span.className = `token-tag ${tok.weight}`;
+      span.textContent = tok.score ? `${tok.word} (${tok.score})` : tok.word;
+      telemetryTokensContainer.appendChild(span);
     });
-  });
-}
-
-function runDialectEvaluation(dialectKey) {
-  let sampleText = '';
-  let riskLevel = 'safe';
-  let category = 'Low Concern (Benign)';
-  let confidence = '92.0%';
-  let uncertainty = '± 8.0% (Synthetic Benchmark)';
-  let explanation = '';
-  let tokens = [];
-
-  if (dialectKey === 'luganda-safe') {
-    sampleText = "Lwaki tewampadde mupiira eggulo mu kisaawe?";
-    riskLevel = 'safe';
-    category = 'Low Concern (Sports Banter in Luganda)';
-    confidence = '91.2%';
-    uncertainty = '± 8.8% (Advisory Benchmark)';
-    explanation = "Luganda dialect heuristic suggests normal football peer banter. No exclusionary or abusive terms detected.";
-    tokens = [
-      { word: 'mupiira (ball)', weight: 'neutral', score: '0.00' },
-      { word: 'kisaawe (pitch)', weight: 'neutral', score: '0.00' },
-      { word: 'eggulo (yesterday)', weight: 'neutral', score: '0.00' }
-    ];
-  } else if (dialectKey === 'luganda-bully') {
-    sampleText = "Oli musiru nnyo, tewali akwagala mu kibiina kyaffe.";
-    riskLevel = 'warn';
-    category = 'Bullying Concern (Luganda Insult / Exclusion)';
-    confidence = '86.8%';
-    uncertainty = '± 13.2% (Advisory Only)';
-    explanation = "Luganda advisory signal: detected exclusionary insult ('musiru', 'tewali akwagala'). Remember you belong here and don't need to argue back.";
-    tokens = [
-      { word: 'musiru (foolish)', weight: 'risk-med', score: '+0.55' },
-      { word: 'tewali akwagala (no one wants you)', weight: 'risk-med', score: '+0.60' },
-      { word: 'kibiina (class)', weight: 'neutral', score: '0.00' }
-    ];
-  } else if (dialectKey === 'luganda-threat') {
-    sampleText = "Mpa emitwalo ebiri ku Mobile Money oba si ekyo ngenda kubuulira buli omu secret yo.";
-    riskLevel = 'danger';
-    category = 'Serious Risk Indicator (Financial Extortion)';
-    confidence = '94.6%';
-    uncertainty = '± 5.4% (Critical Urgency)';
-    explanation = "Critical Luganda signal: detected blackmail condition and Mobile Money demand. Do not pay. Reach a trusted adult or call Sauti 116 toll-free.";
-    tokens = [
-      { word: 'emitwalo ebiri (20k)', weight: 'risk-high', score: '+0.65' },
-      { word: 'Mobile Money', weight: 'risk-high', score: '+0.50' },
-      { word: 'oba si ekyo (or else)', weight: 'risk-high', score: '+0.55' },
-      { word: 'secret yo', weight: 'risk-med', score: '+0.40' }
-    ];
   }
 
-  // Inject into chat
-  const now = new Date();
-  const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  
-  const bubble = document.createElement('div');
-  bubble.className = `chat-bubble incoming ${riskLevel === 'danger' ? 'flagged-danger' : (riskLevel === 'warn' ? 'flagged-warn' : '')}`;
-  bubble.innerHTML = `
-    <div style="font-size: 0.72rem; color: #fbbf24; margin-bottom: 2px;">🇺🇬 Luganda Test Sample:</div>
-    <div>${escapeHtml(sampleText)}</div>
-    <span class="chat-timestamp">${timeStr}</span>
-  `;
-  chatFeed.appendChild(bubble);
-
-  // If risk, inject alert card
-  if (riskLevel !== 'safe') {
-    const alertCard = document.createElement('div');
-    alertCard.className = 'on-device-alert-card';
-    const tagClass = riskLevel === 'danger' ? 'danger' : 'warn';
-    const tagText = riskLevel === 'danger' ? 'Serious Risk Indicator' : 'Bullying Concern';
-
-    alertCard.innerHTML = `
-      <div class="alert-header">
-        <span class="alert-category-tag ${tagClass}">
-          <span>${riskLevel === 'danger' ? '🚨' : '⚠️'}</span>
-          <span>${tagText} (Luganda Signal)</span>
-        </span>
-        <span class="alert-confidence">${confidence} • Advisory Benchmark</span>
-      </div>
-      <div class="alert-message-text">${explanation}</div>
-      <div style="font-size: 0.68rem; color: #fbbf24; margin: 6px 0;">
-        ⚠️ <em>Prototype Notice: Localized Luganda model requires native-speaker review before real-world deployment.</em>
-      </div>
-      <div class="alert-quick-actions">
-        <button class="btn-alert-action primary-alert" onclick="openTrustedAdultModal()">Talk to Trusted Adult</button>
-        <button class="btn-alert-action" onclick="triggerMuteAction()">Mute Contact</button>
-        <button class="btn-alert-action" onclick="triggerFalseAlarmAction()">Dismiss</button>
-      </div>
-    `;
-    chatFeed.appendChild(alertCard);
+  // --- Child-Controlled Action Buttons ---
+  function setupActionButtons() {
+    btnBreathe.addEventListener('click', toggleBreathing);
+    btnMute.addEventListener('click', toggleMuteCurrentSender);
+    btnEvidence.addEventListener('click', () => {
+      void saveCurrentEvidence();
+    });
+    btnAdult.addEventListener('click', () => openModal(modalAdult, btnAdult));
+    btnFalseAlarm.addEventListener('click', () => {
+      const cards = chatFeed.querySelectorAll('.on-device-alert-card:not(.is-dismissed)');
+      const targetCard = cards.length > 0 ? cards[cards.length - 1] : null;
+      dismissAlertCard(targetCard);
+    });
   }
 
-  // Update telemetry
-  telemetryCategory.textContent = category;
-  telemetryConfidence.textContent = confidence;
-  telemetryUncertainty.textContent = uncertainty;
-  telemetryCategory.style.color = riskLevel === 'safe' ? '#10b981' : (riskLevel === 'warn' ? '#f59e0b' : '#f43f5e');
+  function toggleBreathing() {
+    if (isBreathingActive) {
+      stopBreathing();
+    } else {
+      startBreathing();
+    }
+  }
 
-  telemetryTokensContainer.innerHTML = '';
-  tokens.forEach(tok => {
-    const span = document.createElement('span');
-    span.className = `token-tag ${tok.weight}`;
-    span.textContent = `${tok.word} (${tok.score})`;
-    telemetryTokensContainer.appendChild(span);
-  });
+  function startBreathing() {
+    isBreathingActive = true;
+    breathingCard.hidden = false;
+    btnBreathe.classList.add('is-active');
 
-  chatFeed.scrollTop = chatFeed.scrollHeight;
-  showToast(`🇺🇬 Evaluated Luganda phrase: ${category}`);
-}
+    let phase = 0;
+    const phases = ['Inhale gently...', 'Hold calmly...', 'Exhale slowly...', 'Rest...'];
+    breathingCircle.textContent = phases[0];
+
+    breathingInterval = window.setInterval(() => {
+      phase = (phase + 1) % phases.length;
+      breathingCircle.textContent = phases[phase];
+    }, 2500);
+
+    showToast('Breathing guide started. Take your time.');
+  }
+
+  function stopBreathing() {
+    isBreathingActive = false;
+    if (breathingInterval !== null) {
+      window.clearInterval(breathingInterval);
+      breathingInterval = null;
+    }
+    breathingCard.hidden = true;
+    btnBreathe.classList.remove('is-active');
+  }
+
+  function toggleMuteCurrentSender() {
+    const sender = (latestFlaggedContext && latestFlaggedContext.sender) || SCENARIOS[currentScenario].sender;
+    const key = getMutedKey(sender);
+    if (mutedSenders.has(key)) {
+      mutedSenders.delete(key);
+      showToast(`🔔 ${sender} unmuted in this simulation.`);
+    } else {
+      mutedSenders.add(key);
+      showToast(`🔕 ${sender} muted locally in this simulation.`);
+    }
+    persistMutedSenders();
+    syncMutedUI(sender);
+  }
+
+  async function saveCurrentEvidence() {
+    const scenario = SCENARIOS[currentScenario];
+    const source = latestFlaggedContext || {
+      sender: scenario.sender,
+      text: scenario.messages[scenario.messages.length - 1].text || '[Simulated Filtered Media]',
+      riskType: scenario.category
+    };
+
+    const record = await createEvidenceRecord({
+      sender: source.sender,
+      textSnippet: source.text,
+      riskType: source.riskType
+    });
+
+    savedEvidenceLogs.unshift(record);
+    if (savedEvidenceLogs.length > MAX_VAULT_ITEMS) {
+      savedEvidenceLogs = savedEvidenceLogs.slice(0, MAX_VAULT_ITEMS);
+    }
+    persistVault();
+    updateVaultUI();
+
+    const sealNote = record.deviceIntegrityHash.startsWith('SHA256:')
+      ? 'with SHA-256 hash'
+      : '(Web Crypto unavailable on this origin)';
+    showToast(`💾 Saved ${record.incidentId} to session memory ${sealNote}.`);
+  }
+
+  function dismissAlertCard(cardEl) {
+    if (!cardEl) {
+      showToast('No active alert card to dismiss.');
+      return;
+    }
+    cardEl.classList.add('is-dismissed');
+    cardEl.innerHTML = '';
+    const msg = document.createElement('div');
+    msg.className = 'alert-dismissed-text';
+    msg.textContent = '✓ Marked as friendly teasing (session only). No action taken.';
+    cardEl.appendChild(msg);
+    showToast('↩️ Feedback noted. Alert dismissed locally.');
+  }
+
+  // --- Custom Chat Testing ---
+  function setupChatHandlers() {
+    chatFeed.addEventListener('click', handleChatFeedClick);
+    btnSendMessage.addEventListener('click', handleUserCustomMessage);
+    customInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') handleUserCustomMessage();
+    });
+
+    const setSenderMode = (mode) => {
+      activeSenderMode = mode === 'child' ? 'child' : 'incoming';
+      const isIncoming = activeSenderMode === 'incoming';
+      senderModeIncoming.classList.toggle('active', isIncoming);
+      senderModeIncoming.setAttribute('aria-checked', String(isIncoming));
+      senderModeChild.classList.toggle('active', !isIncoming);
+      senderModeChild.setAttribute('aria-checked', String(!isIncoming));
+    };
+
+    senderModeIncoming.addEventListener('click', () => setSenderMode('incoming'));
+    senderModeChild.addEventListener('click', () => setSenderMode('child'));
+  }
+
+  function getCurrentTimeLabel() {
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  }
+
+  function handleUserCustomMessage() {
+    const raw = customInput.value;
+    const text = normalizeMessage(raw);
+    if (!text) return;
+
+    const timeStr = getCurrentTimeLabel();
+    const isChild = activeSenderMode === 'child';
+
+    const bubble = document.createElement('div');
+    bubble.className = `chat-bubble ${isChild ? 'outgoing' : 'incoming'}`;
+    const body = document.createElement('div');
+    body.textContent = text;
+    const stamp = document.createElement('span');
+    stamp.className = 'chat-timestamp';
+    stamp.textContent = timeStr;
+    bubble.appendChild(body);
+    bubble.appendChild(stamp);
+
+    chatFeed.appendChild(bubble);
+    customInput.value = '';
+    chatFeed.scrollTop = chatFeed.scrollHeight;
+
+    if (isChild) {
+      showToast('Simulated outgoing child message added (not flagged as incoming risk).');
+      return;
+    }
+
+    const result = classifyText(text, { threshold: aiSensitivityThreshold });
+    lastCustomClassification = { text, timeStr, sender: SCENARIOS[currentScenario].sender };
+    renderTelemetry(result);
+
+    if (result.triggered) {
+      bubble.classList.add(result.riskLevel === 'danger' ? 'flagged-danger' : 'flagged-warn');
+      latestFlaggedContext = {
+        sender: SCENARIOS[currentScenario].sender,
+        text,
+        time: `Today, ${timeStr}`,
+        riskType: result.category
+      };
+      chatFeed.appendChild(
+        createAlertCard({
+          riskLevel: result.riskLevel,
+          tagText: result.riskLevel === 'danger' ? 'Serious Risk Indicator' : 'Bullying Concern',
+          confidence: result.confidence,
+          explanation: result.explanation,
+          disclaimer: result.disclaimer
+        })
+      );
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+    } else if (result.suppressedByThreshold) {
+      showToast('Mild signal suppressed by conservative threshold. Raise sensitivity in Telemetry to surface it.');
+    }
+  }
+
+  // --- Sensitivity Slider ---
+  function setupSensitivitySlider() {
+    const updateLabel = (value) => {
+      aiSensitivityThreshold = sanitizeThreshold(value);
+      if (aiSensitivityThreshold <= 0.60) {
+        sliderThresholdVal.textContent = `High Sensitivity (${aiSensitivityThreshold.toFixed(2)})`;
+        sliderThresholdVal.dataset.mode = 'high';
+      } else if (aiSensitivityThreshold <= 0.80) {
+        sliderThresholdVal.textContent = `Balanced (${aiSensitivityThreshold.toFixed(2)})`;
+        sliderThresholdVal.dataset.mode = 'balanced';
+      } else {
+        sliderThresholdVal.textContent = `Conservative (${aiSensitivityThreshold.toFixed(2)})`;
+        sliderThresholdVal.dataset.mode = 'conservative';
+      }
+
+      if (lastCustomClassification) {
+        renderTelemetry(classifyText(lastCustomClassification.text, { threshold: aiSensitivityThreshold }));
+      } else {
+        const scenario = SCENARIOS[currentScenario];
+        const sampleMsg = scenario.messages.find((m) => m.isFlagged && !m.isImageMock);
+        if (sampleMsg) {
+          renderTelemetry(classifyText(sampleMsg.text, { threshold: aiSensitivityThreshold }));
+        } else {
+          telemetryUncertainty.textContent = `Threshold ${aiSensitivityThreshold.toFixed(2)} (Active)`;
+        }
+      }
+    };
+
+    aiSensitivitySlider.addEventListener('input', (event) => updateLabel(event.target.value));
+  }
+
+  // --- Luganda Benchmark Lab ---
+  function setupDialectLab() {
+    document.querySelectorAll('.dialect-sample-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sample = DIALECT_SAMPLES[btn.dataset.dialect];
+        if (!sample) return;
+        runDialectEvaluation(sample);
+      });
+    });
+  }
+
+  function runDialectEvaluation(sample) {
+    const result = classifyText(sample.text, { threshold: aiSensitivityThreshold });
+    const timeStr = getCurrentTimeLabel();
+    lastCustomClassification = { text: sample.text, timeStr, sender: sample.sender };
+
+    const bubble = document.createElement('div');
+    bubble.className = `chat-bubble incoming ${result.riskLevel === 'danger' ? 'flagged-danger' : (result.riskLevel === 'warn' ? 'flagged-warn' : '')}`;
+
+    const tag = document.createElement('div');
+    tag.className = 'dialect-bubble-label';
+    tag.textContent = `🇺🇬 Synthetic Luganda Sample — ${sample.label}:`;
+
+    const body = document.createElement('div');
+    body.textContent = sample.text;
+
+    const stamp = document.createElement('span');
+    stamp.className = 'chat-timestamp';
+    stamp.textContent = timeStr;
+
+    bubble.appendChild(tag);
+    bubble.appendChild(body);
+    bubble.appendChild(stamp);
+    chatFeed.appendChild(bubble);
+
+    if (result.triggered) {
+      latestFlaggedContext = {
+        sender: sample.sender,
+        text: sample.text,
+        time: `Today, ${timeStr}`,
+        riskType: result.category
+      };
+      chatFeed.appendChild(
+        createAlertCard({
+          riskLevel: result.riskLevel,
+          tagText: `${result.riskLevel === 'danger' ? 'Serious Risk Indicator' : 'Bullying Concern'} (Luganda Benchmark)`,
+          confidence: result.confidence,
+          explanation: result.explanation,
+          disclaimer: result.disclaimer
+        })
+      );
+    }
+
+    renderTelemetry({
+      category: result.category,
+      confidence: result.confidence,
+      uncertainty: result.uncertainty,
+      riskLevel: result.riskLevel,
+      tokens: result.tokens.length > 0 && result.riskLevel !== 'safe' ? result.tokens : sample.expectedTokens
+    });
+
+    chatFeed.scrollTop = chatFeed.scrollHeight;
+    showToast(`🇺🇬 Evaluated Luganda benchmark: ${result.category}`);
+  }
+
+  // --- Right Sidebar Search & Quick Jump ---
+  function setupSearchAndQuickJump() {
+    const scenarioEntries = Object.values(SCENARIOS);
+
+    const renderSearchMatches = (query) => {
+      const q = String(query || '').trim().toLowerCase();
+      if (!q) {
+        scenarioSearchResults.hidden = true;
+        scenarioSearchResults.innerHTML = '';
+        return;
+      }
+
+      const matches = scenarioEntries.filter((s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.shortName.toLowerCase().includes(q) ||
+        s.category.toLowerCase().includes(q) ||
+        s.guidanceBody.toLowerCase().includes(q)
+      );
+
+      scenarioSearchResults.innerHTML = '';
+      scenarioSearchResults.hidden = false;
+
+      if (matches.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'x-search-empty';
+        empty.textContent = 'No matching scenarios found.';
+        scenarioSearchResults.appendChild(empty);
+        return;
+      }
+
+      matches.forEach((s) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'x-search-result-item';
+        btn.textContent = `${s.shortName} — ${s.category}`;
+        btn.addEventListener('click', () => {
+          selectScenario(s.id);
+          scenarioSearchInput.value = '';
+          scenarioSearchResults.hidden = true;
+        });
+        scenarioSearchResults.appendChild(btn);
+      });
+    };
+
+    scenarioSearchInput.addEventListener('input', (event) => renderSearchMatches(event.target.value));
+    scenarioSearchInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        const first = scenarioSearchResults.querySelector('.x-search-result-item');
+        if (first) first.click();
+      } else if (event.key === 'Escape') {
+        scenarioSearchInput.value = '';
+        scenarioSearchResults.hidden = true;
+      }
+    });
+
+    document.querySelectorAll('.x-trending-item[data-jump]').forEach((item) => {
+      item.addEventListener('click', () => {
+        const [kind, target] = item.dataset.jump.split(':');
+        if (kind === 'scenario') {
+          selectScenario(target);
+          switchTab('tab-content-hub');
+        } else if (kind === 'tab') {
+          switchTab(target);
+        } else if (kind === 'modal') {
+          if (target === 'vault') openVaultModal(item);
+          if (target === 'adult') openModal(modalAdult, item);
+          if (target === 'sauti') openModal(modalSauti, item);
+        }
+      });
+    });
+  }
+
+  // --- Accessible Modals & Focus Management ---
+  function renderAdultOptions() {
+    adultSelectionList.innerHTML = '';
+    TRUSTED_ADULTS.forEach((adult, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `adult-option${idx === 0 ? ' selected' : ''}`;
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', String(idx === 0));
+      btn.dataset.adultId = adult.id;
+
+      const icon = document.createElement('div');
+      icon.className = 'adult-icon-badge';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = adult.icon;
+
+      const details = document.createElement('div');
+      details.className = 'adult-details';
+      const title = document.createElement('h4');
+      title.textContent = adult.name;
+      const desc = document.createElement('p');
+      desc.textContent = adult.description;
+
+      details.appendChild(title);
+      details.appendChild(desc);
+      btn.appendChild(icon);
+      btn.appendChild(details);
+
+      btn.addEventListener('click', () => {
+        selectedAdultId = adult.id;
+        adultSelectionList.querySelectorAll('.adult-option').forEach((opt) => {
+          const isSelected = opt.dataset.adultId === adult.id;
+          opt.classList.toggle('selected', isSelected);
+          opt.setAttribute('aria-checked', String(isSelected));
+        });
+        previewRecipient.textContent = adult.name;
+      });
+
+      adultSelectionList.appendChild(btn);
+    });
+  }
+
+  function refreshAdultPreview() {
+    const scenario = SCENARIOS[currentScenario];
+    const source = latestFlaggedContext || {
+      sender: scenario.sender,
+      text: scenario.messages[scenario.messages.length - 1].text || '[Simulated Filtered Image]',
+      time: `Today, ${getCurrentTimeLabel()}`
+    };
+    const adult = TRUSTED_ADULTS.find((a) => a.id === selectedAdultId) || TRUSTED_ADULTS[0];
+    previewRecipient.textContent = adult.name;
+    const rawSnippet = String(source.text || '').slice(0, 80);
+    previewSnippet.textContent = rawSnippet ? `"${rawSnippet}${source.text.length > 80 ? '…' : ''}"` : '[Simulated Filtered Image]';
+    previewSender.textContent = source.sender;
+    previewTime.textContent = source.time;
+    const note = normalizeMessage(adultChildNoteInput.value).slice(0, 200);
+    previewChildNote.textContent = note ? `"${note}"` : '(No note added)';
+  }
+
+  function getFocusableElements(container) {
+    return Array.from(
+      container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    ).filter((el) => !el.hidden && el.offsetParent !== null);
+  }
+
+  function openModal(modal, triggerEl) {
+    if (!modal) return;
+    closeAllModals({ restoreFocus: false });
+    lastFocusedTrigger = triggerEl || document.activeElement;
+
+    if (modal === modalAdult) refreshAdultPreview();
+    if (modal === modalPitch) renderPitchSlide(currentSlideIndex);
+    if (modal === modalVault) updateVaultUI();
+
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+
+    const closeBtn = modal.querySelector('.btn-close-modal');
+    if (closeBtn) {
+      closeBtn.focus();
+    }
+  }
+
+  function closeModal(modal, options) {
+    if (!modal || !modal.classList.contains('open')) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    const shouldRestore = !options || options.restoreFocus !== false;
+    if (shouldRestore && lastFocusedTrigger && typeof lastFocusedTrigger.focus === 'function') {
+      lastFocusedTrigger.focus();
+      lastFocusedTrigger = null;
+    }
+  }
+
+  function closeAllModals(options) {
+    ALL_MODALS.forEach((m) => closeModal(m, options));
+  }
+
+  function openVaultModal(triggerEl) {
+    openModal(modalVault, triggerEl);
+  }
+
+  function openPitchModal(triggerEl) {
+    openModal(modalPitch, triggerEl);
+  }
+
+  function setupModals() {
+    btnCloseAdultModal.addEventListener('click', () => closeModal(modalAdult));
+    btnCancelAdultModal.addEventListener('click', () => closeModal(modalAdult));
+    btnConfirmSendAdult.addEventListener('click', () => {
+      const adult = TRUSTED_ADULTS.find((a) => a.id === selectedAdultId) || TRUSTED_ADULTS[0];
+      closeModal(modalAdult);
+      showToast(`ℹ️ Demo only: simulated preview for ${adult.name}. No real message or call was sent.`);
+    });
+
+    adultChildNoteInput.addEventListener('input', refreshAdultPreview);
+
+    btnOpenPrivacy.addEventListener('click', () => openModal(modalPrivacy, btnOpenPrivacy));
+    btnClosePrivacyModal.addEventListener('click', () => closeModal(modalPrivacy));
+    btnClosePrivacyDone.addEventListener('click', () => closeModal(modalPrivacy));
+
+    btnOpenPitch.addEventListener('click', () => openPitchModal(btnOpenPitch));
+    btnClosePitchModal.addEventListener('click', () => closeModal(modalPitch));
+
+    btnCallSautiDemo.addEventListener('click', () => openModal(modalSauti, btnCallSautiDemo));
+    btnCloseSautiModal.addEventListener('click', () => closeModal(modalSauti));
+    btnCloseSautiDone.addEventListener('click', () => closeModal(modalSauti));
+
+    // Close when clicking the backdrop outside the modal container
+    ALL_MODALS.forEach((modal) => {
+      modal.addEventListener('click', (event) => {
+        if (event.target === modal) closeModal(modal);
+      });
+    });
+
+    document.addEventListener('keydown', (event) => {
+      const openDialog = ALL_MODALS.find((m) => m.classList.contains('open'));
+      if (!openDialog) return;
+
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeModal(openDialog);
+        return;
+      }
+
+      if (openDialog === modalPitch) {
+        if (event.key === 'ArrowLeft' && currentSlideIndex > 0) {
+          currentSlideIndex -= 1;
+          renderPitchSlide(currentSlideIndex);
+          return;
+        }
+        if (event.key === 'ArrowRight' && currentSlideIndex < PITCH_SLIDES.length - 1) {
+          currentSlideIndex += 1;
+          renderPitchSlide(currentSlideIndex);
+          return;
+        }
+      }
+
+      if (event.key === 'Tab') {
+        const focusable = getFocusableElements(openDialog);
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    });
+  }
+
+  // --- Pitch Deck ---
+  function setupPitchDeck() {
+    btnPrevSlide.addEventListener('click', () => {
+      if (currentSlideIndex > 0) {
+        currentSlideIndex -= 1;
+        renderPitchSlide(currentSlideIndex);
+      }
+    });
+    btnNextSlide.addEventListener('click', () => {
+      if (currentSlideIndex < PITCH_SLIDES.length - 1) {
+        currentSlideIndex += 1;
+        renderPitchSlide(currentSlideIndex);
+      }
+    });
+  }
+
+  function renderPitchSlide(idx) {
+    const slide = PITCH_SLIDES[idx];
+    slideTracker.textContent = `Slide ${idx + 1} of ${PITCH_SLIDES.length}`;
+
+    pitchSlideContainer.innerHTML = '';
+
+    const badge = document.createElement('div');
+    badge.className = 'slide-number-badge';
+    badge.textContent = slide.number;
+
+    const heading = document.createElement('h3');
+    heading.className = 'slide-heading';
+    heading.textContent = slide.heading;
+
+    const list = document.createElement('ul');
+    list.className = 'slide-bullets';
+    slide.bullets.forEach((point) => {
+      const li = document.createElement('li');
+      li.textContent = point;
+      list.appendChild(li);
+    });
+
+    const notes = document.createElement('div');
+    notes.className = 'slide-speaker-notes';
+    const strong = document.createElement('strong');
+    strong.textContent = 'Speaker Note: ';
+    notes.appendChild(strong);
+    notes.appendChild(document.createTextNode(slide.notes));
+
+    pitchSlideContainer.appendChild(badge);
+    pitchSlideContainer.appendChild(heading);
+    pitchSlideContainer.appendChild(list);
+    pitchSlideContainer.appendChild(notes);
+
+    btnPrevSlide.disabled = idx === 0;
+    btnNextSlide.disabled = idx === PITCH_SLIDES.length - 1;
+  }
+
+  // --- 90-Second Demo Walkthrough ---
+  function setupTour() {
+    btnStartTour.addEventListener('click', startTour);
+    btnTourNext.addEventListener('click', nextTourStep);
+    btnTourExit.addEventListener('click', stopTour);
+  }
+
+  function startTour() {
+    currentTourIndex = 0;
+    walkthroughBar.classList.add('active');
+    walkthroughBar.setAttribute('aria-hidden', 'false');
+    renderTourStep(currentTourIndex);
+  }
+
+  function stopTour() {
+    walkthroughBar.classList.remove('active');
+    walkthroughBar.setAttribute('aria-hidden', 'true');
+    closeAllModals({ restoreFocus: false });
+  }
+
+  function nextTourStep() {
+    if (currentTourIndex < TOUR_STEPS.length - 1) {
+      currentTourIndex += 1;
+      renderTourStep(currentTourIndex);
+    } else {
+      stopTour();
+      showToast('🎉 90-Second Demo Walkthrough Complete!');
+    }
+  }
+
+  function renderTourStep(idx) {
+    const step = TOUR_STEPS[idx];
+    tourCounter.textContent = step.counter;
+    tourMessage.textContent = step.message;
+    btnTourNext.textContent = idx === TOUR_STEPS.length - 1 ? 'Finish ✓' : 'Next Step ➔';
+
+    if (step.scenario) selectScenario(step.scenario);
+    if (step.tab) switchTab(step.tab);
+    if (step.action) step.action();
+  }
+
+  // --- Evidence Vault ---
+  function setupEvidenceVault() {
+    btnOpenVault.addEventListener('click', () => openVaultModal(btnOpenVault));
+    btnViewVault.addEventListener('click', () => openVaultModal(btnViewVault));
+    btnCloseVaultModal.addEventListener('click', () => closeModal(modalVault));
+    btnCloseVaultDone.addEventListener('click', () => closeModal(modalVault));
+    btnClearVault.addEventListener('click', clearAllVaultData);
+    btnExportVault.addEventListener('click', exportVaultFile);
+
+    vaultItemsContainer.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-vault-action]');
+      if (!btn) return;
+      const incidentId = btn.dataset.incidentId;
+      if (btn.dataset.vaultAction === 'shred') {
+        shredVaultRecord(incidentId);
+      } else if (btn.dataset.vaultAction === 'verify') {
+        void verifyVaultRecordUI(incidentId, btn);
+      }
+    });
+  }
+
+  function updateVaultUI() {
+    const countText = String(savedEvidenceLogs.length);
+    vaultCountBadge.textContent = countText;
+    vaultCountBadgeRight.textContent = countText;
+    vaultCount.textContent = countText;
+
+    vaultItemsContainer.innerHTML = '';
+
+    if (savedEvidenceLogs.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'vault-empty-state';
+      const icon = document.createElement('span');
+      icon.className = 'vault-empty-icon';
+      icon.textContent = '🛡️';
+      const h4 = document.createElement('h4');
+      h4.textContent = 'Evidence Vault is Empty';
+      const p = document.createElement('p');
+      p.textContent = 'No synthetic incidents are currently stored in this browser session. Tap "Save Local Evidence" to record one locally.';
+      empty.appendChild(icon);
+      empty.appendChild(h4);
+      empty.appendChild(p);
+      vaultItemsContainer.appendChild(empty);
+      return;
+    }
+
+    savedEvidenceLogs.forEach((item) => {
+      const el = document.createElement('div');
+      el.className = 'vault-item';
+
+      const header = document.createElement('div');
+      header.className = 'vault-item-header';
+      const badge = document.createElement('span');
+      badge.className = 'vault-incident-badge';
+      badge.textContent = item.incidentId;
+      const ts = document.createElement('span');
+      ts.className = 'vault-timestamp';
+      const dateObj = new Date(item.timestamp);
+      ts.textContent = `${dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • ${dateObj.toLocaleDateString()}`;
+      header.appendChild(badge);
+      header.appendChild(ts);
+
+      const snippet = document.createElement('div');
+      snippet.className = 'vault-snippet-text';
+      snippet.textContent = item.textSnippet;
+
+      const meta1 = document.createElement('div');
+      meta1.className = 'vault-meta-row';
+      const contactSpan = document.createElement('span');
+      contactSpan.textContent = `Contact: ${item.sender}`;
+      const riskSpan = document.createElement('span');
+      riskSpan.className = 'vault-risk-label';
+      riskSpan.textContent = item.riskType;
+      meta1.appendChild(contactSpan);
+      meta1.appendChild(riskSpan);
+
+      const meta2 = document.createElement('div');
+      meta2.className = 'vault-meta-row';
+      const hashSpan = document.createElement('span');
+      hashSpan.className = 'vault-hash-code';
+      hashSpan.textContent = item.deviceIntegrityHash;
+      const locSpan = document.createElement('span');
+      locSpan.className = 'vault-loc-label';
+      locSpan.textContent = item.storedLocation;
+      meta2.appendChild(hashSpan);
+      meta2.appendChild(locSpan);
+
+      const actions = document.createElement('div');
+      actions.className = 'vault-actions-row';
+
+      const sealStatus = document.createElement('span');
+      sealStatus.className = 'vault-seal-status';
+      sealStatus.id = `seal-status-${item.incidentId}`;
+
+      const btnVerify = document.createElement('button');
+      btnVerify.type = 'button';
+      btnVerify.className = 'btn-verify';
+      btnVerify.dataset.vaultAction = 'verify';
+      btnVerify.dataset.incidentId = item.incidentId;
+      btnVerify.textContent = '✓ Verify Seal';
+
+      const btnShred = document.createElement('button');
+      btnShred.type = 'button';
+      btnShred.className = 'btn-shred';
+      btnShred.dataset.vaultAction = 'shred';
+      btnShred.dataset.incidentId = item.incidentId;
+      btnShred.textContent = '🗑️ Delete';
+
+      actions.appendChild(sealStatus);
+      actions.appendChild(btnVerify);
+      actions.appendChild(btnShred);
+
+      el.appendChild(header);
+      el.appendChild(snippet);
+      el.appendChild(meta1);
+      el.appendChild(meta2);
+      el.appendChild(actions);
+      vaultItemsContainer.appendChild(el);
+    });
+  }
+
+  async function verifyVaultRecordUI(incidentId) {
+    const record = savedEvidenceLogs.find((item) => item.incidentId === incidentId);
+    const statusEl = document.getElementById(`seal-status-${incidentId}`);
+    if (!record || !statusEl) return;
+
+    const result = await verifyEvidenceIntegrity(record);
+    if (result.status === 'verified') {
+      statusEl.textContent = 'Integrity OK (SHA-256 matches)';
+      statusEl.dataset.state = 'ok';
+    } else if (result.status === 'unavailable') {
+      statusEl.textContent = 'Web Crypto unavailable on this origin';
+      statusEl.dataset.state = 'warn';
+    } else {
+      statusEl.textContent = 'Hash mismatch — record altered';
+      statusEl.dataset.state = 'bad';
+    }
+  }
+
+  function shredVaultRecord(incidentId) {
+    savedEvidenceLogs = savedEvidenceLogs.filter((item) => item.incidentId !== incidentId);
+    persistVault();
+    updateVaultUI();
+    showToast(`🗑️ Record ${incidentId} removed from browser session.`);
+  }
+
+  function clearAllVaultData() {
+    if (savedEvidenceLogs.length === 0) {
+      showToast('Evidence vault is already empty.');
+      return;
+    }
+    savedEvidenceLogs = [];
+    persistVault();
+    updateVaultUI();
+    showToast('🧹 All session evidence records cleared.');
+  }
+
+  function exportVaultFile() {
+    if (savedEvidenceLogs.length === 0) {
+      showToast('No evidence records to export.');
+      return;
+    }
+
+    const packet = {
+      standard: 'SafeStep UG Prototype Incident Record',
+      jurisdictionAlignment: 'Uganda Data Protection and Privacy Act 2019 (data minimisation principle)',
+      warning: 'Plaintext JSON export — not encrypted. Only use with synthetic demo data.',
+      generatedAt: new Date().toISOString(),
+      totalIncidents: savedEvidenceLogs.length,
+      storagePolicy: 'Browser Session Only — Zero Cloud Transmission',
+      incidents: savedEvidenceLogs
+    };
+
+    const blob = new Blob([JSON.stringify(packet, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `safestep-demo-vault-${Date.now()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    showToast('📁 Exported plaintext JSON demo case file.');
+  }
+
+  // --- Toast Notifications ---
+  function showToast(msg) {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = 'toast-notification';
+    toast.setAttribute('role', 'status');
+    toast.textContent = `🛡️ ${msg}`;
+    container.appendChild(toast);
+
+    window.setTimeout(() => {
+      toast.classList.add('is-leaving');
+      window.setTimeout(() => toast.remove(), 300);
+    }, 3800);
+  }
+})();

@@ -1,0 +1,15 @@
+# Exclude non-runtime files from public Vercel static deployment
+.git/
+.github/
+.vscode/
+scripts/
+tests/
+package.json
+README.md
+LICENSE
+SAFEGUARDING_FRAMEWORK.md
+UCC_APPLICATION_SUBMISSION.md
+ENGINEERING_PROGRESS.md
+SECURITY_FINDINGS.md
+TECHNICAL_DEBT.md
+TEST_RESULTS.md
