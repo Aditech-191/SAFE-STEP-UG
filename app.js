@@ -7,6 +7,9 @@
   'use strict';
 
   const Engine = window.SafeStepEngine;
+  const Api = window.SafeStepApi;
+  const NavLib = window.SafeStepNav;
+  const AuthLib = window.SafeStepAuthModal;
   if (!Engine) {
     throw new Error('SafeStepEngine failed to load.');
   }
@@ -195,16 +198,16 @@
   const navPrivacyLink = document.getElementById('nav-privacy-link');
   const navPitchLink = document.getElementById('nav-pitch-link');
 
-  const ALL_MODALS = [modalAdult, modalPrivacy, modalPitch, modalVault, modalSauti];
+  const modalAuth = document.getElementById('modal-auth');
+  const ALL_MODALS = [modalAdult, modalPrivacy, modalPitch, modalVault, modalSauti, modalAuth].filter(Boolean);
+
+  let sharedNav = null;
+  let authController = null;
+  let backendConnected = false;
 
   // --- Initialization ---
   document.addEventListener('DOMContentLoaded', () => {
     loadMutedSenders();
-    renderAdultOptions();
-    setupNavigation();
-    setupScenarioButtons();
-    setupChatHandlers();
-    setupActionButtons();
     setupModals();
     setupPitchDeck();
     setupTour();
@@ -212,10 +215,60 @@
     setupSensitivitySlider();
     setupDialectLab();
     setupSearchAndQuickJump();
+    setupScenarioButtons();
+    setupChatHandlers();
+    setupActionButtons();
 
+    if (NavLib) {
+      sharedNav = NavLib.createSharedNav({
+        onOpenVault: (el) => openVaultModal(el),
+        onOpenPrivacy: (el) => openModal(modalPrivacy, el),
+        onOpenPitch: (el) => openPitchModal(el),
+        onStartTour: () => startTour(),
+        onOpenAuth: (el) => openModal(modalAuth, el)
+      });
+      sharedNav.init();
+    } else {
+      setupNavigation();
+    }
+
+    if (AuthLib && Api) {
+      authController = AuthLib.createAuthController({
+        api: Api,
+        openModal,
+        closeModal,
+        showToast,
+        onAuthChanged: async (user) => {
+          if (sharedNav) sharedNav.updateConnectionAndAuth({ backendConnected, user });
+          await initVault();
+          renderAdultOptions();
+        },
+        onContactsChanged: () => {
+          renderAdultOptions();
+        }
+      });
+      authController.init();
+    }
+
+    renderAdultOptions();
     selectScenario('bullying');
-    void initVault();
+    void bootstrapBackend();
   });
+
+  async function bootstrapBackend() {
+    if (!Api) {
+      await initVault();
+      return;
+    }
+    const health = await Api.checkHealth();
+    backendConnected = Boolean(health && health.status === 'ok');
+    if (backendConnected && authController) {
+      await authController.hydrateSession();
+    } else {
+      if (sharedNav) sharedNav.updateConnectionAndAuth({ backendConnected: false, user: null });
+      await initVault();
+    }
+  }
 
   // --- Session Storage Helpers (Safe fallback if blocked) ---
   function readSessionJson(key) {
@@ -248,19 +301,23 @@
   }
 
   async function initVault() {
+    const user = authController ? authController.getUser() : null;
+    if (user && Api) {
+      try {
+        const res = await Api.listEvidence();
+        savedEvidenceLogs = Array.isArray(res.records) ? res.records : [];
+      } catch (_err) {
+        savedEvidenceLogs = [];
+      }
+      updateVaultUI();
+      return;
+    }
+
     const stored = readSessionJson(STORAGE_KEY);
     if (Array.isArray(stored)) {
       savedEvidenceLogs = stored.filter(validateEvidenceRecord).slice(0, MAX_VAULT_ITEMS);
     } else {
-      const seed = await createEvidenceRecord({
-        incidentId: 'INC-842910',
-        timestamp: '2026-10-06T09:42:15.000Z',
-        sender: 'Alex M. (Classmate)',
-        textSnippet: "Everyone in our class thinks you're completely useless. No one wants you in our science project group.",
-        riskType: 'Bullying Concern (Insults / Exclusion)'
-      });
-      savedEvidenceLogs = [seed];
-      persistVault();
+      savedEvidenceLogs = [];
     }
     updateVaultUI();
   }
@@ -697,6 +754,23 @@
       riskType: scenario.category
     };
 
+    const user = authController ? authController.getUser() : null;
+    if (user && Api) {
+      try {
+        const res = await Api.createEvidence({
+          sender: source.sender,
+          textSnippet: source.text,
+          riskType: source.riskType
+        });
+        savedEvidenceLogs.unshift(res.record);
+        updateVaultUI();
+        showToast(`💾 Saved ${res.record.incidentId} to your account vault (SHA-256 verified).`);
+      } catch (err) {
+        showToast(err.message);
+      }
+      return;
+    }
+
     const record = await createEvidenceRecord({
       sender: source.sender,
       textSnippet: source.text,
@@ -979,16 +1053,47 @@
     });
   }
 
+  function getActiveAdultList() {
+    const user = authController ? authController.getUser() : null;
+    if (user && authController) {
+      return authController.getContacts().map((c) => ({
+        id: c.id,
+        icon: c.channelType === 'counselor' ? '👩🏽‍🏫' : (c.channelType === 'helpline' ? '📞' : '🛡️'),
+        name: c.name,
+        description: `${c.relationship} • Saved account contact`,
+        isAccountContact: true
+      }));
+    }
+    return TRUSTED_ADULTS.map((a) => ({ ...a, isAccountContact: false }));
+  }
+
   // --- Accessible Modals & Focus Management ---
   function renderAdultOptions() {
+    const list = getActiveAdultList();
     adultSelectionList.innerHTML = '';
-    TRUSTED_ADULTS.forEach((adult, idx) => {
+
+    if (list.length === 0) {
+      const box = document.createElement('div');
+      box.className = 'contacts-empty-box';
+      box.textContent = 'No trusted contacts saved to your account yet. Click "Manage Account Contacts" above to add a guardian or school counselor.';
+      adultSelectionList.appendChild(box);
+      selectedAdultId = null;
+      previewRecipient.textContent = 'No contact selected';
+      return;
+    }
+
+    if (!list.some((a) => a.id === selectedAdultId)) {
+      selectedAdultId = list[0].id;
+    }
+
+    list.forEach((adult) => {
+      const isInitSelected = adult.id === selectedAdultId;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `adult-option${idx === 0 ? ' selected' : ''}`;
+      btn.className = `adult-option${isInitSelected ? ' selected' : ''}`;
       btn.setAttribute('role', 'radio');
-      btn.setAttribute('aria-checked', String(idx === 0));
-      btn.dataset.adultId = adult.id;
+      btn.setAttribute('aria-checked', String(isInitSelected));
+      btn.dataset.adultId = String(adult.id);
 
       const icon = document.createElement('div');
       icon.className = 'adult-icon-badge';
@@ -1010,7 +1115,7 @@
       btn.addEventListener('click', () => {
         selectedAdultId = adult.id;
         adultSelectionList.querySelectorAll('.adult-option').forEach((opt) => {
-          const isSelected = opt.dataset.adultId === adult.id;
+          const isSelected = opt.dataset.adultId === String(adult.id);
           opt.classList.toggle('selected', isSelected);
           opt.setAttribute('aria-checked', String(isSelected));
         });
@@ -1022,20 +1127,24 @@
   }
 
   function refreshAdultPreview() {
+    const list = getActiveAdultList();
     const scenario = SCENARIOS[currentScenario];
     const source = latestFlaggedContext || {
       sender: scenario.sender,
       text: scenario.messages[scenario.messages.length - 1].text || '[Simulated Filtered Image]',
       time: `Today, ${getCurrentTimeLabel()}`
     };
-    const adult = TRUSTED_ADULTS.find((a) => a.id === selectedAdultId) || TRUSTED_ADULTS[0];
-    previewRecipient.textContent = adult.name;
+    const adult = list.find((a) => a.id === selectedAdultId) || list[0];
+    previewRecipient.textContent = adult ? adult.name : 'No contact selected';
     const rawSnippet = String(source.text || '').slice(0, 80);
     previewSnippet.textContent = rawSnippet ? `"${rawSnippet}${source.text.length > 80 ? '…' : ''}"` : '[Simulated Filtered Image]';
     previewSender.textContent = source.sender;
     previewTime.textContent = source.time;
     const note = normalizeMessage(adultChildNoteInput.value).slice(0, 200);
     previewChildNote.textContent = note ? `"${note}"` : '(No note added)';
+
+    const user = authController ? authController.getUser() : null;
+    btnConfirmSendAdult.textContent = user ? 'Queue Escalation Request' : 'Preview Locally (Sign In to Save)';
   }
 
   function getFocusableElements(container) {
@@ -1088,10 +1197,39 @@
   function setupModals() {
     btnCloseAdultModal.addEventListener('click', () => closeModal(modalAdult));
     btnCancelAdultModal.addEventListener('click', () => closeModal(modalAdult));
-    btnConfirmSendAdult.addEventListener('click', () => {
-      const adult = TRUSTED_ADULTS.find((a) => a.id === selectedAdultId) || TRUSTED_ADULTS[0];
-      closeModal(modalAdult);
-      showToast(`ℹ️ Demo only: simulated preview for ${adult.name}. No real message or call was sent.`);
+    btnConfirmSendAdult.addEventListener('click', async () => {
+      const user = authController ? authController.getUser() : null;
+      const list = getActiveAdultList();
+      const adult = list.find((a) => a.id === selectedAdultId) || list[0];
+
+      if (!user || !Api) {
+        closeModal(modalAdult);
+        showToast('Sign in via Account to persist escalation requests. Local preview only.');
+        return;
+      }
+
+      if (!adult || !adult.isAccountContact) {
+        showToast('Add and select a trusted contact in Account Settings first.');
+        return;
+      }
+
+      const scenario = SCENARIOS[currentScenario];
+      const source = latestFlaggedContext || {
+        text: scenario.messages[scenario.messages.length - 1].text || '[Simulated Filtered Image]'
+      };
+      const childNote = normalizeMessage(adultChildNoteInput.value).slice(0, 200);
+
+      try {
+        const res = await Api.createEscalation({
+          contactId: adult.id,
+          snippet: source.text,
+          childNote
+        });
+        closeModal(modalAdult);
+        showToast(`✅ ${res.deliveryNotice}`);
+      } catch (err) {
+        showToast(err.message);
+      }
     });
 
     adultChildNoteInput.addEventListener('input', refreshAdultPreview);
@@ -1377,7 +1515,11 @@
     const statusEl = document.getElementById(`seal-status-${incidentId}`);
     if (!record || !statusEl) return;
 
-    const result = await verifyEvidenceIntegrity(record);
+    const user = authController ? authController.getUser() : null;
+    const result = user && Api
+      ? await Api.verifyEvidence(incidentId)
+      : await verifyEvidenceIntegrity(record);
+
     if (result.status === 'verified') {
       statusEl.textContent = 'Integrity OK (SHA-256 matches)';
       statusEl.dataset.state = 'ok';
@@ -1390,22 +1532,42 @@
     }
   }
 
-  function shredVaultRecord(incidentId) {
+  async function shredVaultRecord(incidentId) {
+    const user = authController ? authController.getUser() : null;
+    if (user && Api) {
+      try {
+        await Api.deleteEvidence(incidentId);
+      } catch (err) {
+        showToast(err.message);
+        return;
+      }
+    }
     savedEvidenceLogs = savedEvidenceLogs.filter((item) => item.incidentId !== incidentId);
-    persistVault();
+    if (!user) persistVault();
     updateVaultUI();
-    showToast(`🗑️ Record ${incidentId} removed from browser session.`);
+    showToast(`🗑️ Record ${incidentId} removed.`);
   }
 
-  function clearAllVaultData() {
+  async function clearAllVaultData() {
     if (savedEvidenceLogs.length === 0) {
       showToast('Evidence vault is already empty.');
       return;
     }
+    const user = authController ? authController.getUser() : null;
+    if (user && Api) {
+      try {
+        for (const item of [...savedEvidenceLogs]) {
+          await Api.deleteEvidence(item.incidentId);
+        }
+      } catch (err) {
+        showToast(err.message);
+        return;
+      }
+    }
     savedEvidenceLogs = [];
-    persistVault();
+    if (!user) persistVault();
     updateVaultUI();
-    showToast('🧹 All session evidence records cleared.');
+    showToast('🧹 All evidence records cleared.');
   }
 
   function exportVaultFile() {

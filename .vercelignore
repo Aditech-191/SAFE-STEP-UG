@@ -2,9 +2,13 @@
 .git/
 .github/
 .vscode/
+data/
 scripts/
+server/
 tests/
 package.json
+ARCHITECTURE_AUDIT.md
+MIGRATION_PLAN.md
 README.md
 LICENSE
 SAFEGUARDING_FRAMEWORK.md
