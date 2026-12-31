@@ -8,116 +8,185 @@
   <meta name="referrer" content="no-referrer">
   <title>SafeStep UG — Privacy-First Child Safety Companion (Prototype)</title>
   <meta name="description" content="A child-centred digital safety companion prototype demonstrating on-device cyberbullying, extortion, and media-shield workflows with zero cloud uploads. Built for UCC Testbed Hackathon 2026.">
-  <meta name="theme-color" content="#000000">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230284c7'/%3E%3Cpath d='M32 10l18 7v14c0 11.4-7.7 21.8-18 25-10.3-3.2-18-13.6-18-25V17l18-7z' fill='%23ffffff'/%3E%3Cpath d='M25 32l5 5 10-11' stroke='%230284c7' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#0a0f1a">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d9488'/%3E%3Cpath d='M32 10l18 7v14c0 11.4-7.7 21.8-18 25-10.3-3.2-18-13.6-18-25V17l18-7z' fill='%23ffffff'/%3E%3Cpath d='M25 32l5 5 10-11' stroke='%230d9488' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
 
-  <div class="x-layout">
+  <div class="app-shell">
 
-    <!-- LEFT SIDEBAR -->
-    <aside class="x-sidebar" aria-label="Primary sidebar">
-      <div class="x-sidebar-logo">
-        <div class="x-logo-mark" id="brand-logo" title="SafeStep UG" aria-hidden="true">
-          🛡️
-          <span class="ug-badge"></span>
+    <!-- SHARED LEFT SIDEBAR RAIL -->
+    <aside class="nav-rail" aria-label="Primary sidebar">
+      <div class="brand-lockup">
+        <div class="brand-mark" id="brand-logo" title="SafeStep UG" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">SafeStep UG</span>
+          <span class="brand-sub">
+            <span class="ug-flag-stripe" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>Child Safety Prototype</span>
+          </span>
         </div>
       </div>
 
-      <nav class="x-nav" aria-label="Main navigation">
-        <button type="button" class="x-nav-item active" aria-current="page" aria-label="Home — Child Safety Hub" id="nav-home" data-tab-target="tab-content-hub">
-          <span class="x-nav-icon" aria-hidden="true">🏠</span>
-          <span class="x-nav-label">Home</span>
-        </button>
-        <button type="button" class="x-nav-item" aria-label="Heuristic Telemetry" id="nav-explore" data-tab-target="tab-content-telemetry">
-          <span class="x-nav-icon" aria-hidden="true">🔬</span>
-          <span class="x-nav-label">Telemetry</span>
-        </button>
-        <button type="button" class="x-nav-item" aria-label="Uganda Safeguarding" id="nav-notifications" data-tab-target="tab-content-uganda">
-          <span class="x-nav-icon" aria-hidden="true">🇺🇬</span>
-          <span class="x-nav-label">Uganda</span>
-        </button>
-        <button type="button" class="x-nav-item" aria-label="Local Evidence Vault" id="nav-vault-link">
-          <span class="x-nav-icon" aria-hidden="true">💾</span>
-          <span class="x-nav-label">Evidence Vault</span>
-          <span class="x-nav-badge" id="vault-count-badge">0</span>
-        </button>
-        <button type="button" class="x-nav-item" aria-label="Privacy and Safeguarding" id="nav-privacy-link">
-          <span class="x-nav-icon" aria-hidden="true">🔒</span>
-          <span class="x-nav-label">Privacy</span>
-        </button>
-        <button type="button" class="x-nav-item" aria-label="3-Minute Pitch Deck" id="nav-pitch-link">
-          <span class="x-nav-icon" aria-hidden="true">📊</span>
-          <span class="x-nav-label">Pitch Deck</span>
-        </button>
+      <nav class="rail-nav" aria-label="Main navigation">
+        <div class="rail-nav-group">
+          <button type="button" class="x-nav-item active" aria-current="page" aria-label="Safety Hub" id="nav-home" data-tab-target="tab-content-hub">
+            <svg class="nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            <span class="x-nav-label">Safety Hub</span>
+          </button>
+          <button type="button" class="x-nav-item" aria-label="Telemetry and Dialect Lab" id="nav-explore" data-tab-target="tab-content-telemetry">
+            <svg class="nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+            </svg>
+            <span class="x-nav-label">Telemetry &amp; Lab</span>
+          </button>
+          <button type="button" class="x-nav-item" aria-label="Uganda and Sauti 116" id="nav-notifications" data-tab-target="tab-content-uganda">
+            <svg class="nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+            </svg>
+            <span class="x-nav-label">Uganda &amp; Sauti 116</span>
+          </button>
+        </div>
+
+        <div class="rail-divider" role="separator"></div>
+
+        <div class="rail-nav-group">
+          <button type="button" class="x-nav-item" aria-label="Local Evidence Vault" id="nav-vault-link">
+            <svg class="nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+              <path d="M17 21v-8H7v8M7 3v5h8"/>
+            </svg>
+            <span class="x-nav-label">Evidence Vault</span>
+            <span class="x-nav-badge" id="vault-count-badge">0</span>
+          </button>
+          <button type="button" class="x-nav-item" aria-label="Privacy and Limits" id="nav-privacy-link">
+            <svg class="nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="10" rx="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span class="x-nav-label">Privacy &amp; Limits</span>
+          </button>
+          <button type="button" class="x-nav-item" aria-label="3-Minute Pitch Deck" id="nav-pitch-link">
+            <svg class="nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="14" rx="2"/>
+              <path d="M8 21h8M12 17v4"/>
+            </svg>
+            <span class="x-nav-label">Pitch Deck</span>
+          </button>
+        </div>
       </nav>
 
-      <button type="button" class="x-compose-btn" id="btn-start-tour" title="Launch 90-second judge walkthrough" aria-label="Start 90 second demo walkthrough">
-        <span aria-hidden="true">🚀</span>
-        <span class="x-compose-label">90s Demo Tour</span>
+      <button type="button" class="btn-tour-cta" id="btn-start-tour" title="Launch 90-second judge walkthrough" aria-label="Start 90 second demo walkthrough">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="6 4 20 12 6 20 6 4"/>
+        </svg>
+        <span class="x-compose-label">Start 90s Demo Tour</span>
       </button>
 
-      <div class="x-sidebar-footer">
-        <div class="x-user-card">
-          <div class="x-user-avatar">
-            <img src="bear_mascot.jpg" alt="SafeStep Bear Companion" class="x-user-avatar-img" draggable="false">
-          </div>
-          <div class="x-user-meta">
-            <div class="x-user-name">SafeStep UG</div>
-            <div class="x-user-handle">
+      <div class="rail-footer">
+        <div class="companion-mini-card">
+          <img src="bear_mascot.jpg" alt="SafeStep Bear Companion" class="companion-mini-avatar" draggable="false">
+          <div class="companion-mini-meta">
+            <div class="companion-mini-name">SafeStep Bear</div>
+            <div class="companion-mini-status">
               <span class="x-pulse-dot" aria-hidden="true"></span>
-              <span id="ai-status-indicator">Prototype · On-Device</span>
+              <span id="ai-status-indicator">CSP · connect-src none</span>
             </div>
           </div>
         </div>
       </div>
     </aside>
 
-    <!-- CENTER FEED -->
-    <main class="x-center" id="main-content" aria-label="Main content">
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace" id="main-content" aria-label="Main content">
 
-      <header class="x-center-header">
-        <div class="x-center-header-top">
-          <div class="x-header-brand">
-            <span class="x-logo-mark-sm" aria-hidden="true">🛡️</span>
-            <h1 class="x-page-title">SafeStep UG</h1>
-          </div>
-          <div class="x-header-live-pill" id="header-live-pill" title="Client-side heuristic engine with connect-src none CSP">
-            <span class="x-pulse-dot" aria-hidden="true"></span>
-            <span>Local Prototype · 0 Uploads</span>
-          </div>
+      <!-- SHARED TOP APP BAR -->
+      <header class="topbar">
+        <div class="topbar-heading">
+          <h1 class="topbar-title" id="view-page-title">Safety Hub</h1>
+          <p class="topbar-subtitle" id="view-page-subtitle">Fictional scenario workspace • On-device heuristic engine</p>
         </div>
 
-        <div class="x-scenario-tabs" id="scenario-selector" role="tablist" aria-label="Select a fictional safety scenario">
-          <button type="button" class="x-scenario-tab" id="scenario-tab-disagreement" data-scenario="disagreement" role="tab" aria-selected="false">1. Normal Debate</button>
-          <button type="button" class="x-scenario-tab active" id="scenario-tab-bullying" data-scenario="bullying" role="tab" aria-selected="true">2. Cyberbullying</button>
-          <button type="button" class="x-scenario-tab" id="scenario-tab-coercion" data-scenario="coercion" role="tab" aria-selected="false">3. Coercion</button>
-          <button type="button" class="x-scenario-tab" id="scenario-tab-sexual" data-scenario="sexual" role="tab" aria-selected="false">4. Sexualized</button>
-          <button type="button" class="x-scenario-tab" id="scenario-tab-image" data-scenario="image" role="tab" aria-selected="false">5. Image Shield</button>
+        <div class="topbar-actions">
+          <div class="topbar-search-wrap">
+            <div class="search-pill" role="search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/>
+                <path d="m20 20-3.5-3.5"/>
+              </svg>
+              <input type="search" id="scenario-search-input" class="x-search-input" placeholder="Search scenarios…" aria-label="Search scenarios">
+            </div>
+            <div class="x-search-results" id="scenario-search-results" hidden aria-live="polite"></div>
+          </div>
+
+          <div class="status-pill-safe" id="header-live-pill" title="Client-side heuristic engine enforced by CSP connect-src none">
+            <span class="x-pulse-dot" aria-hidden="true"></span>
+            <span>Local · 0 Uploads</span>
+          </div>
+
+          <button type="button" class="btn-sauti-pill" id="btn-header-sauti" aria-label="Open Sauti 116 helpline simulator">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.8 12.8 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.8 12.8 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+            <span>Sauti 116</span>
+          </button>
         </div>
       </header>
 
-      <div class="x-feed">
+      <div class="workspace-body">
 
+        <!-- Prototype honesty notice -->
         <div class="x-demo-banner" role="note">
-          <strong>Interactive Prototype:</strong> All messages below are fictional synthetic examples. Detection runs client-side with a rule-based heuristic engine—no real messages are read or sent. In Uganda, real emergencies can call toll-free <a href="tel:116" class="inline-help-link">Sauti 116</a>.
+          <strong>Interactive Prototype:</strong> All messages are synthetic examples processed locally in your browser—no real chats are read or uploaded. Real emergencies in Uganda: <a href="tel:116" class="inline-help-link">dial toll-free Sauti 116</a>.
         </div>
 
-        <!-- DEVICE SIMULATOR CARD -->
-        <article class="x-feed-card x-device-card" aria-label="Simulated mobile device">
-          <div class="x-feed-card-inner">
-            <div class="x-device-header">
-              <span class="x-device-icon" aria-hidden="true">📱</span>
-              <div>
-                <div class="x-device-title">Live Scenario Simulation</div>
-                <div class="x-device-sub">Fictional chat • Heuristic checks running locally in your browser</div>
-              </div>
-              <span class="muted-badge" id="contact-muted-badge" hidden>Muted</span>
-            </div>
+        <!-- Compact mobile/tablet view switcher (hidden on desktop rail viewports) -->
+        <nav class="mobile-inline-tabs" role="tablist" aria-label="Dashboard sections">
+          <button type="button" class="x-inner-tab active" id="tab-btn-hub" role="tab" aria-selected="true" aria-controls="tab-content-hub" data-tab="tab-content-hub">Safety Hub</button>
+          <button type="button" class="x-inner-tab" id="tab-btn-telemetry" role="tab" aria-selected="false" aria-controls="tab-content-telemetry" data-tab="tab-content-telemetry">Telemetry</button>
+          <button type="button" class="x-inner-tab" id="tab-btn-uganda" role="tab" aria-selected="false" aria-controls="tab-content-uganda" data-tab="tab-content-uganda">Uganda</button>
+        </nav>
 
+        <!-- VIEW 1: SAFETY HUB (2-Pane Split Workspace on Desktop) -->
+        <section class="tab-pane active" id="tab-content-hub" role="tabpanel" aria-labelledby="tab-btn-hub">
+
+          <div class="scenario-strip" id="scenario-selector" role="tablist" aria-label="Select a fictional safety scenario">
+            <button type="button" class="x-scenario-tab" id="scenario-tab-disagreement" data-scenario="disagreement" role="tab" aria-selected="false">
+              <span class="risk-dot dot-safe" aria-hidden="true"></span>
+              <span>1. Normal Debate</span>
+            </button>
+            <button type="button" class="x-scenario-tab active" id="scenario-tab-bullying" data-scenario="bullying" role="tab" aria-selected="true">
+              <span class="risk-dot dot-warn" aria-hidden="true"></span>
+              <span>2. Cyberbullying</span>
+            </button>
+            <button type="button" class="x-scenario-tab" id="scenario-tab-coercion" data-scenario="coercion" role="tab" aria-selected="false">
+              <span class="risk-dot dot-danger" aria-hidden="true"></span>
+              <span>3. Coercion</span>
+            </button>
+            <button type="button" class="x-scenario-tab" id="scenario-tab-sexual" data-scenario="sexual" role="tab" aria-selected="false">
+              <span class="risk-dot dot-danger" aria-hidden="true"></span>
+              <span>4. Sexualized</span>
+            </button>
+            <button type="button" class="x-scenario-tab" id="scenario-tab-image" data-scenario="image" role="tab" aria-selected="false">
+              <span class="risk-dot dot-danger" aria-hidden="true"></span>
+              <span>5. Image Shield</span>
+            </button>
+          </div>
+
+          <div class="hub-split-grid">
+
+            <!-- LEFT PANE: Simulated Mobile Device -->
             <div class="phone-frame" role="region" aria-label="Simulated smartphone screen">
               <div class="phone-screen">
                 <div class="phone-status-bar">
@@ -134,9 +203,8 @@
                       <div class="contact-status" id="contact-status">Simulated chat</div>
                     </div>
                   </div>
-                  <div class="safestep-companion-pill" title="SafeStep heuristic checks are active locally">
-                    <span>🛡️ SafeStep On</span>
-                  </div>
+                  <span class="muted-badge" id="contact-muted-badge" hidden>Muted</span>
+                  <span class="safestep-companion-pill" title="SafeStep heuristic checks are active locally">Protected</span>
                 </div>
 
                 <div class="chat-messages-area" id="chat-messages-feed" role="log" aria-live="polite" aria-label="Simulated chat messages"></div>
@@ -153,331 +221,295 @@
                   <input type="text" id="custom-message-input" class="chat-input-field"
                     maxlength="500"
                     placeholder="Type a fictional test message..." aria-label="Fictional test message input">
-                  <button type="button" id="btn-send-message" class="btn-send" title="Send fictional message for local heuristic check" aria-label="Send test message">➔</button>
+                  <button type="button" id="btn-send-message" class="btn-send" title="Send fictional message for local heuristic check" aria-label="Send test message">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M5 12h14M13 5l7 7-7 7"/>
+                    </svg>
+                  </button>
                 </div>
               </div>
             </div>
-          </div>
-        </article>
 
-        <!-- COMPANION HUB TABS -->
-        <article class="x-feed-card x-companion-card" aria-label="SafeStep companion dashboard">
-          <nav class="x-inner-tabs" role="tablist" aria-label="Companion dashboard tabs">
-            <button type="button" class="x-inner-tab active" id="tab-btn-hub" role="tab" aria-selected="true" aria-controls="tab-content-hub" data-tab="tab-content-hub">
-              <span aria-hidden="true">🛡️</span>
-              <span>Child Safety Hub</span>
-            </button>
-            <button type="button" class="x-inner-tab" id="tab-btn-telemetry" role="tab" aria-selected="false" aria-controls="tab-content-telemetry" data-tab="tab-content-telemetry">
-              <span aria-hidden="true">🔬</span>
-              <span>Telemetry</span>
-            </button>
-            <button type="button" class="x-inner-tab" id="tab-btn-uganda" role="tab" aria-selected="false" aria-controls="tab-content-uganda" data-tab="tab-content-uganda">
-              <span aria-hidden="true">🇺🇬</span>
-              <span>Uganda</span>
-            </button>
-          </nav>
+            <!-- RIGHT PANE: Companion Guidance, Actions & Engine Status -->
+            <div class="hub-companion-pane">
 
-          <!-- TAB 1: Child Safety Hub -->
-          <div class="tab-pane active" id="tab-content-hub" role="tabpanel" aria-labelledby="tab-btn-hub">
-            <div class="x-section-header">
-              <h2 class="x-section-title">🧭 Child-Centred Safety Companion</h2>
-              <span class="x-live-badge" id="companion-status-pill">Advisory Mode</span>
-            </div>
-
-            <div class="x-guidance-box" id="guidance-box">
-              <div class="x-guidance-inner">
+              <div class="guidance-hero" id="guidance-box">
                 <div class="avatar-empathy mood-warn" id="companion-emoji">
                   <img src="bear_mascot.jpg" alt="SafeStep Bear Companion" class="bear-mascot-img" draggable="false">
                   <span class="mascot-mood-dot" aria-hidden="true"></span>
                 </div>
-                <div class="x-guidance-text">
-                  <h3 id="guidance-title">You're in control of your space</h3>
-                  <p id="guidance-body">That message may be hurtful or unsafe. Remember: you didn't do anything wrong, and you don't have to reply. Here are safe choices you can take right now.</p>
+                <div class="guidance-hero-copy">
+                  <span class="guidance-kicker" id="companion-status-pill">Advisory Signal</span>
+                  <h2 id="guidance-title">You don't deserve hurtful words</h2>
+                  <p id="guidance-body">That message may be hurtful or exclusionary. Remember: you did nothing wrong, and you don't have to argue back. Choose a calm next step below.</p>
                 </div>
               </div>
-            </div>
 
-            <div class="breathing-card" id="breathing-card" hidden>
-              <h4>Take a Calm Breath Before Deciding</h4>
-              <div class="breathing-circle" id="breathing-circle">Inhale...</div>
-              <p class="x-subtle-caption">Slow down your reaction. Bullying tries to rush you into anger or fear.</p>
-            </div>
-
-            <div class="actions-grid">
-              <button type="button" class="action-card-btn" id="btn-action-breathe" title="Guided pause and breathing exercise" aria-label="Pause and Breathe exercise">
-                <span class="action-icon" aria-hidden="true">⏸️</span>
-                <span class="action-label">Pause &amp; Breathe</span>
-                <span class="action-desc">Take a calm pause before responding.</span>
-              </button>
-
-              <button type="button" class="action-card-btn" id="btn-action-mute" title="Mute or unmute this simulated contact" aria-label="Mute or unmute contact">
-                <span class="action-icon" aria-hidden="true">🔕</span>
-                <span class="action-label" id="mute-action-label">Mute Contact</span>
-                <span class="action-desc">Stop simulated notifications without drama.</span>
-              </button>
-
-              <button type="button" class="action-card-btn" id="btn-action-evidence" title="Save tamper-evident local record in browser session" aria-label="Save local evidence">
-                <span class="action-icon" aria-hidden="true">💾</span>
-                <span class="action-label">Save Local Evidence</span>
-                <span class="action-desc">Record snippet with SHA-256 integrity hash.</span>
-              </button>
-
-              <button type="button" class="action-card-btn action-primary" id="btn-action-adult" title="Preview sharing with a designated trusted adult" aria-label="Talk to a trusted adult">
-                <span class="action-icon" aria-hidden="true">🤝</span>
-                <span class="action-label">Talk to Someone I Trust</span>
-                <span class="action-desc">Preview the exact snippet before choosing to share.</span>
-              </button>
-            </div>
-
-            <div class="x-action-footer">
-              <span>Is this a mistake or friendly teasing?</span>
-              <div class="x-action-footer-btns">
-                <button type="button" class="btn-ghost-sm" id="btn-false-alarm" title="Mark latest visible alert as friendly teasing">Dismiss as Teasing</button>
-                <button type="button" class="btn-ghost-sm x-btn-blue" id="btn-view-vault" title="Open local browser evidence vault">📂 Vault (<span id="vault-count">0</span>)</button>
+              <div class="breathing-card" id="breathing-card" hidden>
+                <h3>Take a Calm Breath Before Deciding</h3>
+                <div class="breathing-circle" id="breathing-circle">Inhale...</div>
+                <p class="x-subtle-caption">Slow down your reaction. Bullying tries to rush you into anger or fear.</p>
               </div>
+
+              <div class="pane-section-heading">Safe Next Steps</div>
+
+              <div class="actions-grid">
+                <button type="button" class="action-card-btn" id="btn-action-breathe" title="Guided pause and breathing exercise" aria-label="Pause and Breathe exercise">
+                  <span class="action-icon-wrap" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                      <circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>
+                    </svg>
+                  </span>
+                  <span class="action-label">Pause &amp; Breathe</span>
+                  <span class="action-desc">Take a calm pause before choosing how to react.</span>
+                </button>
+
+                <button type="button" class="action-card-btn" id="btn-action-mute" title="Mute or unmute this simulated contact" aria-label="Mute or unmute contact">
+                  <span class="action-icon-wrap" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+                      <line x1="2" y1="2" x2="22" y2="22"/>
+                    </svg>
+                  </span>
+                  <span class="action-label" id="mute-action-label">Mute Contact</span>
+                  <span class="action-desc">Quiet simulated notifications without escalating drama.</span>
+                </button>
+
+                <button type="button" class="action-card-btn" id="btn-action-evidence" title="Save tamper-evident local record in browser session" aria-label="Save local evidence">
+                  <span class="action-icon-wrap" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+                      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                      <path d="M17 21v-8H7v8M7 3v5h8"/>
+                    </svg>
+                  </span>
+                  <span class="action-label">Save Local Evidence</span>
+                  <span class="action-desc">Store snippet in session vault with real SHA-256 digest.</span>
+                </button>
+
+                <button type="button" class="action-card-btn action-primary" id="btn-action-adult" title="Preview sharing with a designated trusted adult" aria-label="Talk to a trusted adult">
+                  <span class="action-icon-wrap" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                      <circle cx="9" cy="7" r="4"/>
+                      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                  </span>
+                  <span class="action-label">Talk to Someone I Trust</span>
+                  <span class="action-desc">Preview the exact single snippet before choosing to share.</span>
+                </button>
+              </div>
+
+              <div class="x-action-footer">
+                <span>Is this a mistake or friendly teasing?</span>
+                <div class="x-action-footer-btns">
+                  <button type="button" class="btn-ghost-sm" id="btn-false-alarm" title="Mark latest visible alert as friendly teasing">Dismiss as Teasing</button>
+                  <button type="button" class="btn-ghost-sm" id="btn-view-vault" title="Open local browser evidence vault">Open Vault (<span id="vault-count">0</span>)</button>
+                </div>
+              </div>
+
+              <div class="engine-strip" aria-label="Engine summary">
+                <div class="engine-tile">
+                  <span class="engine-tile-label">Classifier</span>
+                  <span class="engine-tile-val">Heuristic Rules</span>
+                </div>
+                <div class="engine-tile">
+                  <span class="engine-tile-label">Network CSP</span>
+                  <span class="engine-tile-val text-safe">connect-src 'none'</span>
+                </div>
+                <div class="engine-tile">
+                  <span class="engine-tile-label">Vault Storage</span>
+                  <span class="engine-tile-val">Session Only</span>
+                </div>
+                <div class="engine-tile">
+                  <span class="engine-tile-label">Active Scenario</span>
+                  <span class="engine-tile-val" id="sidebar-current-scenario">Cyberbullying</span>
+                </div>
+              </div>
+
+              <div class="quick-links-card">
+                <div class="quick-links-title">Hackathon Brief Jump Links</div>
+                <div class="quick-links-row">
+                  <button type="button" class="jump-chip x-trending-item" data-jump="scenario:bullying">Classifier Scenarios</button>
+                  <button type="button" class="jump-chip" id="btn-open-vault">Evidence Vault (<span id="vault-count-badge-r">0</span>)</button>
+                  <button type="button" class="jump-chip x-trending-item" data-jump="modal:adult">Trusted Adult Preview</button>
+                  <button type="button" class="jump-chip x-trending-item" data-jump="modal:sauti">Sauti 116 Simulator</button>
+                  <button type="button" class="jump-chip x-trending-item" data-jump="tab:tab-content-telemetry">Luganda Lab</button>
+                  <button type="button" class="jump-chip" id="btn-open-privacy">Privacy &amp; Limits</button>
+                  <button type="button" class="jump-chip" id="btn-open-pitch">Pitch Deck</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: TELEMETRY & LUGANDA LAB -->
+        <section class="tab-pane" id="tab-content-telemetry" role="tabpanel" aria-labelledby="tab-btn-telemetry" hidden>
+          <div class="telemetry-grid">
+            <div class="telemetry-tile">
+              <div class="tile-label">Classification State</div>
+              <div class="tile-value" id="telemetry-category" data-risk="warn">Bullying Concern</div>
+            </div>
+            <div class="telemetry-tile">
+              <div class="tile-label">Heuristic Signal</div>
+              <div class="tile-value" id="telemetry-confidence">68.0%</div>
+            </div>
+            <div class="telemetry-tile">
+              <div class="tile-label">Uncertainty Margin</div>
+              <div class="tile-value" id="telemetry-uncertainty">± 18.0% (Advisory)</div>
+            </div>
+            <div class="telemetry-tile">
+              <div class="tile-label">Processing Location</div>
+              <div class="tile-value text-safe">Local Browser (0 B)</div>
             </div>
           </div>
 
-          <!-- TAB 2: Telemetry -->
-          <div class="tab-pane" id="tab-content-telemetry" role="tabpanel" aria-labelledby="tab-btn-telemetry" hidden>
-            <div class="x-section-header">
-              <h2 class="x-section-title">🔬 On-Device Heuristic Telemetry</h2>
+          <div class="surface-card">
+            <div class="surface-card-header">
+              <label for="ai-sensitivity-slider" class="surface-card-title">Advisory Sensitivity Threshold</label>
+              <span id="slider-threshold-val" class="x-slider-val" data-mode="balanced">Balanced (0.75)</span>
+            </div>
+            <input type="range" id="ai-sensitivity-slider" class="x-range-input" min="0.50" max="0.95" step="0.05" value="0.75"
+              aria-label="Advisory sensitivity threshold">
+            <div class="x-slider-labels">
+              <span>Sensitive (0.50 · more bullying alerts)</span>
+              <span>Conservative (0.95 · fewer false alarms)</span>
+            </div>
+            <p class="invariant-note">Safety invariant: severe sexual solicitation, extortion threats, and self-harm harassment are never suppressed by conservative settings.</p>
+          </div>
+
+          <div class="surface-card">
+            <div class="surface-card-header">
+              <h2 class="surface-card-title">Matched Heuristic Rules &amp; Weighted Signals</h2>
               <span class="x-live-badge">Rule-Based Prototype</span>
             </div>
+            <div id="telemetry-tokens-container" class="tokens-wrap"></div>
+          </div>
 
-            <div class="telemetry-grid">
-              <div class="telemetry-tile">
-                <div class="tile-label">Classification State</div>
-                <div class="tile-value" id="telemetry-category" data-risk="warn">Bullying Concern</div>
-              </div>
-              <div class="telemetry-tile">
-                <div class="tile-label">Heuristic Signal</div>
-                <div class="tile-value" id="telemetry-confidence">68.0%</div>
-              </div>
-              <div class="telemetry-tile">
-                <div class="tile-label">Uncertainty Margin</div>
-                <div class="tile-value" id="telemetry-uncertainty">± 18.0% (Advisory)</div>
-              </div>
-              <div class="telemetry-tile">
-                <div class="tile-label">Processing Location</div>
-                <div class="tile-value text-safe">Local Browser (0 bytes sent)</div>
-              </div>
+          <div class="dialect-card">
+            <div class="surface-card-header">
+              <h2 class="dialect-title">Luganda &amp; Dialect Evaluation Lab</h2>
+              <span class="x-live-badge x-badge-gold">Synthetic Benchmark</span>
             </div>
-
-            <div class="token-inspect-box">
-              <div class="token-inspect-label">Matched Heuristic Rules &amp; Weighted Signals:</div>
-              <div id="telemetry-tokens-container"></div>
-            </div>
-
-            <div class="x-slider-card">
-              <div class="x-slider-header">
-                <label for="ai-sensitivity-slider">Advisory Sensitivity Threshold:</label>
-                <span id="slider-threshold-val" class="x-slider-val" data-mode="balanced">Balanced (0.75)</span>
-              </div>
-              <input type="range" id="ai-sensitivity-slider" class="x-range-input" min="0.50" max="0.95" step="0.05" value="0.75"
-                aria-label="Advisory sensitivity threshold">
-              <div class="x-slider-labels">
-                <span>Sensitive (more alerts)</span>
-                <span>Conservative (fewer bullying alerts; severe threats stay active)</span>
-              </div>
-            </div>
-
-            <div class="x-dialect-lab">
-              <div class="x-dialect-lab-header">
-                <h4>🇺🇬 Luganda &amp; Dialect Evaluation Lab</h4>
-                <span class="x-live-badge x-badge-gold">Synthetic Benchmark</span>
-              </div>
-              <p class="x-dialect-note">
-                Hackathon Brief Section 2: <em>"Do not claim language coverage until it has been evaluated."</em> These buttons test a small synthetic rule set only.
-              </p>
-              <div class="x-dialect-btns">
-                <button type="button" class="btn-ghost-sm dialect-sample-btn" data-dialect="luganda-safe" title="Benign Luganda sports banter">
-                  ⚽ "Lwaki tewampadde mupiira?"
-                </button>
-                <button type="button" class="btn-ghost-sm dialect-sample-btn" data-dialect="luganda-bully" title="Luganda exclusionary bullying">
-                  ⚠️ "Oli musiru nnyo mu kibiina"
-                </button>
-                <button type="button" class="btn-ghost-sm dialect-sample-btn" data-dialect="luganda-threat" title="Luganda financial extortion threat">
-                  🚨 "Mpa emitwalo ku Mobile Money"
-                </button>
-              </div>
-            </div>
-
-            <div class="arch-callout">
-              <strong>Safeguarding Principle:</strong> Heuristic scores are <em>advisory signals</em>, never verdicts or proof of guilt. This MVP uses deterministic client-side rules—not a trained ML model—to demonstrate safe UX.
+            <p class="x-dialect-note">
+              Per Hackathon Brief Section 2: <em>"Do not claim language coverage until it has been evaluated."</em> Selecting a phrase below adds it to the Safety Hub simulator and runs a small synthetic rule set.
+            </p>
+            <div class="dialect-cards-grid">
+              <button type="button" class="dialect-sample-btn" data-dialect="luganda-safe">
+                <span class="dialect-kicker kicker-safe">Benign Banter</span>
+                <span class="dialect-phrase">"Lwaki tewampadde mupiira?"</span>
+                <span class="dialect-sub">Evaluates in Safety Hub</span>
+              </button>
+              <button type="button" class="dialect-sample-btn" data-dialect="luganda-bully">
+                <span class="dialect-kicker kicker-warn">Exclusion Insult</span>
+                <span class="dialect-phrase">"Oli musiru nnyo mu kibiina"</span>
+                <span class="dialect-sub">Evaluates in Safety Hub</span>
+              </button>
+              <button type="button" class="dialect-sample-btn" data-dialect="luganda-threat">
+                <span class="dialect-kicker kicker-danger">Extortion Threat</span>
+                <span class="dialect-phrase">"Mpa emitwalo ku Mobile Money"</span>
+                <span class="dialect-sub">Evaluates in Safety Hub</span>
+              </button>
             </div>
           </div>
 
-          <!-- TAB 3: Uganda Safeguarding -->
-          <div class="tab-pane" id="tab-content-uganda" role="tabpanel" aria-labelledby="tab-btn-uganda" hidden>
-            <div class="x-section-header">
-              <h2 class="x-section-title">🇺🇬 Uganda Ecosystem Integration</h2>
+          <div class="arch-callout">
+            <strong>Safeguarding Principle:</strong> Heuristic scores are <em>advisory signals</em>, never verdicts or proof of guilt. This MVP uses deterministic client-side rules—not a trained ML model—to demonstrate safe UX.
+          </div>
+        </section>
+
+        <!-- VIEW 3: UGANDA & SAUTI 116 -->
+        <section class="tab-pane" id="tab-content-uganda" role="tabpanel" aria-labelledby="tab-btn-uganda" hidden>
+          <div class="sauti-hero-card">
+            <div class="sauti-hero-copy">
+              <span class="sauti-kicker">National Child Helpline Uganda</span>
+              <h2 class="sauti-hero-title">Sauti 116 — Toll-Free 24/7 Support</h2>
+              <p class="sauti-hero-desc">Available across MTN and Airtel networks in Uganda. The simulator preview below runs locally and places no real call.</p>
+            </div>
+            <div class="sauti-hero-actions">
+              <a href="tel:116" class="btn-gold-solid">Dial 116</a>
+              <button type="button" class="btn-secondary" id="btn-call-sauti-demo">Open Simulator</button>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="surface-card-header">
+              <h2 class="surface-card-title">Uganda Legal &amp; Regulatory Alignment</h2>
               <span class="x-live-badge">UCC &amp; UICT Nakawa</span>
             </div>
-
-            <p class="x-uganda-intro">
-              Built for the <strong>UCC Testbed Hackathon 2026</strong> theme: <em>"Innovating safer cyber spaces for children through AI"</em>.
-            </p>
-
-            <div class="x-table-wrapper">
-              <table class="x-legal-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Uganda Legal Framework</th>
-                    <th scope="col">Prototype Alignment</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td class="x-td-key">Data Protection &amp; Privacy Act 2019</td>
-                    <td>Data minimisation: local evaluation, no external trackers or fonts, session-only demo vault.</td>
-                  </tr>
-                  <tr>
-                    <td class="x-td-key">Computer Misuse (Amendment) Act 2022</td>
-                    <td>Demonstrates safe guidance for cyber harassment and extortion without spyware.</td>
-                  </tr>
-                  <tr>
-                    <td class="x-td-key">UCC Child Online Protection (COP)</td>
-                    <td>Child agency, calm non-shaming wording, and clear Sauti 116 helpline referral.</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="x-sauti-bar">
-              <span>📞 National Child Helpline Uganda: <strong>Toll-free 116</strong></span>
-              <div class="x-sauti-actions">
-                <a href="tel:116" class="btn-ghost-sm x-btn-gold">Dial 116</a>
-                <button type="button" class="btn-ghost-sm x-btn-gold" id="btn-call-sauti-demo">Open Simulator</button>
+            <div class="legal-rows">
+              <div class="legal-row">
+                <div class="legal-row-title">Data Protection &amp; Privacy Act 2019</div>
+                <div class="legal-row-desc">Data minimisation: local evaluation, zero external trackers or fonts, CSP <code>connect-src 'none'</code>, and session-only demo vault.</div>
+              </div>
+              <div class="legal-row">
+                <div class="legal-row-title">Computer Misuse (Amendment) Act 2022</div>
+                <div class="legal-row-desc">Supportive guidance for cyber harassment and Mobile Money extortion without spyware or covert forwarding.</div>
+              </div>
+              <div class="legal-row">
+                <div class="legal-row-title">UCC Child Online Protection (COP)</div>
+                <div class="legal-row-desc">Child agency, calm non-shaming alerts, and clear Sauti 116 helpline referral pathways.</div>
               </div>
             </div>
           </div>
-        </article>
+
+          <div class="readiness-grid">
+            <div class="surface-card">
+              <h3 class="readiness-title text-safe">Implemented in Prototype</h3>
+              <ul class="readiness-list">
+                <li>Zero-upload heuristic engine &amp; CSP enforcement</li>
+                <li>Real Web Crypto SHA-256 tamper-evident hashing</li>
+                <li>Transparent Trusted Adult preview (demo only)</li>
+                <li>Session-only vault clearing on tab close</li>
+              </ul>
+            </div>
+            <div class="surface-card">
+              <h3 class="readiness-title text-warn">Required Before Production</h3>
+              <ul class="readiness-list">
+                <li>Native-speaker evaluated multilingual ML models</li>
+                <li>OS keystore encryption for saved evidence at rest</li>
+                <li>Authenticated backend API, RBAC &amp; audit logs</li>
+                <li>IRB ethics review, guardian consent &amp; child assent</li>
+              </ul>
+            </div>
+          </div>
+        </section>
 
       </div>
     </main>
-
-    <!-- RIGHT SIDEBAR -->
-    <aside class="x-right-sidebar" aria-label="Search and overview">
-
-      <div class="x-search-box" role="search">
-        <span class="x-search-icon" aria-hidden="true">🔍</span>
-        <input type="search" id="scenario-search-input" class="x-search-input" placeholder="Search scenarios…" aria-label="Search scenarios">
-      </div>
-      <div class="x-search-results" id="scenario-search-results" hidden aria-live="polite"></div>
-
-      <div class="x-right-card">
-        <h3 class="x-right-card-title">🤖 Engine Status</h3>
-        <div class="x-status-list">
-          <div class="x-status-row">
-            <span class="x-status-label">Classifier Type</span>
-            <span class="x-status-val">Heuristic Rules</span>
-          </div>
-          <div class="x-status-row">
-            <span class="x-status-label">Network Policy</span>
-            <span class="x-status-val x-val-safe">connect-src 'none'</span>
-          </div>
-          <div class="x-status-row">
-            <span class="x-status-label">Vault Persistence</span>
-            <span class="x-status-val">Session Only</span>
-          </div>
-          <div class="x-status-row">
-            <span class="x-status-label">Current Scenario</span>
-            <span class="x-status-val" id="sidebar-current-scenario">Cyberbullying</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="x-right-card">
-        <h3 class="x-right-card-title">📊 Hackathon Brief Coverage</h3>
-        <div class="x-trending-list">
-          <button type="button" class="x-trending-item" data-jump="scenario:bullying">
-            <span class="x-trending-rank">01</span>
-            <span class="x-trending-content">
-              <span class="x-trending-topic">Local Heuristic Classifier</span>
-              <span class="x-trending-sub">5 fictional scenarios · Advisory output</span>
-            </span>
-            <span class="x-trending-check" aria-hidden="true">✅</span>
-          </button>
-          <button type="button" class="x-trending-item" data-jump="modal:vault">
-            <span class="x-trending-rank">02</span>
-            <span class="x-trending-content">
-              <span class="x-trending-topic">Evidence Vault</span>
-              <span class="x-trending-sub">Real SHA-256 seal · Session only</span>
-            </span>
-            <span class="x-trending-check" aria-hidden="true">✅</span>
-          </button>
-          <button type="button" class="x-trending-item" data-jump="modal:adult">
-            <span class="x-trending-rank">03</span>
-            <span class="x-trending-content">
-              <span class="x-trending-topic">Trusted Adult Escalation</span>
-              <span class="x-trending-sub">Transparent preview · Demo only</span>
-            </span>
-            <span class="x-trending-check" aria-hidden="true">✅</span>
-          </button>
-          <button type="button" class="x-trending-item" data-jump="modal:sauti">
-            <span class="x-trending-rank">04</span>
-            <span class="x-trending-content">
-              <span class="x-trending-topic">Sauti 116 Integration</span>
-              <span class="x-trending-sub">Toll-free link + simulator</span>
-            </span>
-            <span class="x-trending-check" aria-hidden="true">✅</span>
-          </button>
-          <button type="button" class="x-trending-item" data-jump="tab:tab-content-telemetry">
-            <span class="x-trending-rank">05</span>
-            <span class="x-trending-content">
-              <span class="x-trending-topic">Luganda Dialect Lab</span>
-              <span class="x-trending-sub">Synthetic benchmark · Honest limits</span>
-            </span>
-            <span class="x-trending-check" aria-hidden="true">✅</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="x-right-card">
-        <h3 class="x-right-card-title">⚡ Quick Actions</h3>
-        <div class="x-quick-actions">
-          <button type="button" class="x-quick-btn" id="btn-open-vault" aria-label="Open Evidence Vault">
-            <span aria-hidden="true">💾</span> Evidence Vault
-            <span class="x-quick-badge" id="vault-count-badge-r">0</span>
-          </button>
-          <button type="button" class="x-quick-btn" id="btn-open-privacy" aria-label="Open Privacy and Safeguarding">
-            <span aria-hidden="true">🔒</span> Privacy &amp; Safeguarding
-          </button>
-          <button type="button" class="x-quick-btn" id="btn-open-pitch" aria-label="Open 3-Minute Pitch Deck">
-            <span aria-hidden="true">📊</span> 3-Min Pitch Deck
-          </button>
-        </div>
-      </div>
-
-      <footer class="x-right-footer">
-        <p>Built for <strong>UCC Testbed Hackathon 2026</strong> · UICT Nakawa</p>
-        <p>SafeStep UG — Privacy-First Child Safety Prototype</p>
-      </footer>
-
-    </aside>
-
   </div>
 
-  <!-- Mobile Bottom Nav -->
+  <!-- MOBILE BOTTOM NAVIGATION -->
   <nav class="x-mobile-nav" aria-label="Mobile navigation">
-    <button type="button" class="x-mobile-nav-item active" id="mob-nav-home" data-tab-target="tab-content-hub" aria-label="Home">
-      <span aria-hidden="true">🏠</span>
+    <button type="button" class="x-mobile-nav-item active" id="mob-nav-home" data-tab-target="tab-content-hub" aria-label="Safety Hub">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
       <span>Home</span>
     </button>
     <button type="button" class="x-mobile-nav-item" id="mob-nav-explore" data-tab-target="tab-content-telemetry" aria-label="Telemetry">
-      <span aria-hidden="true">🔬</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+      </svg>
       <span>Telemetry</span>
     </button>
-    <button type="button" class="x-mobile-nav-item x-mobile-compose" id="mob-nav-tour" aria-label="Start demo tour">
-      <span aria-hidden="true">🚀</span>
+    <button type="button" class="x-mobile-nav-item x-mobile-compose" id="mob-nav-tour" aria-label="Start 90s demo tour">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="6 4 20 12 6 20 6 4"/>
+      </svg>
     </button>
     <button type="button" class="x-mobile-nav-item" id="mob-nav-vault" aria-label="Evidence vault">
-      <span aria-hidden="true">💾</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+        <path d="M17 21v-8H7v8M7 3v5h8"/>
+      </svg>
       <span>Vault</span>
     </button>
     <button type="button" class="x-mobile-nav-item" id="mob-nav-uganda" data-tab-target="tab-content-uganda" aria-label="Uganda safeguarding">
-      <span aria-hidden="true">🇺🇬</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+      </svg>
       <span>Uganda</span>
     </button>
   </nav>
@@ -486,7 +518,7 @@
   <div class="modal-backdrop" id="modal-trusted-adult" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="adult-modal-title">
     <div class="modal-container">
       <div class="modal-header">
-        <h3 id="adult-modal-title"><span aria-hidden="true">🤝</span> Connect with a Trusted Adult (Demo)</h3>
+        <h3 id="adult-modal-title">Connect with a Trusted Adult (Demo)</h3>
         <button type="button" class="btn-close-modal" id="btn-close-adult-modal" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-body">
@@ -501,7 +533,7 @@
         <input type="text" id="adult-child-note-input" class="child-note-input" maxlength="200" value="I felt uncomfortable and wanted your advice.">
 
         <div class="preview-disclosure-card">
-          <h4><span aria-hidden="true">👁️</span> Exactly What Would Be Shared (Transparent Preview)</h4>
+          <h4>Exactly What Would Be Shared (Transparent Preview)</h4>
           <div class="preview-item">
             <span class="preview-label">Recipient:</span>
             <span class="preview-val" id="preview-recipient">Aunt Sarah (Designated Guardian)</span>
@@ -525,7 +557,6 @@
         </div>
 
         <div class="privacy-guarantee-note">
-          <span aria-hidden="true">🔒</span>
           <span><strong>Privacy Design:</strong> Only this single snippet would be sent in a production integration. No other chats, photos, or browsing history are included.</span>
         </div>
       </div>
@@ -540,7 +571,7 @@
   <div class="modal-backdrop" id="modal-privacy" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="privacy-modal-title">
     <div class="modal-container">
       <div class="modal-header">
-        <h3 id="privacy-modal-title"><span aria-hidden="true">🔒</span> Privacy &amp; Safeguarding Architecture</h3>
+        <h3 id="privacy-modal-title">Privacy &amp; Safeguarding Architecture</h3>
         <button type="button" class="btn-close-modal" id="btn-close-privacy-modal" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-body">
@@ -597,15 +628,15 @@
   <div class="modal-backdrop" id="modal-pitch" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="pitch-modal-title">
     <div class="modal-container modal-wide">
       <div class="modal-header">
-        <h3 id="pitch-modal-title"><span aria-hidden="true">📊</span> SafeStep UG — 3-Minute Pitch Deck</h3>
+        <h3 id="pitch-modal-title">SafeStep UG — 3-Minute Pitch Deck</h3>
         <button type="button" class="btn-close-modal" id="btn-close-pitch-modal" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-body">
         <div class="slide-content-box" id="pitch-slide-container"></div>
         <div class="slide-nav-row">
-          <button type="button" class="btn-secondary" id="btn-prev-slide">◀ Previous Slide</button>
+          <button type="button" class="btn-secondary" id="btn-prev-slide">Previous Slide</button>
           <span class="slide-tracker" id="slide-tracker">Slide 1 of 6</span>
-          <button type="button" class="btn-primary" id="btn-next-slide">Next Slide ▶</button>
+          <button type="button" class="btn-primary" id="btn-next-slide">Next Slide</button>
         </div>
       </div>
     </div>
@@ -615,7 +646,7 @@
   <div class="modal-backdrop" id="modal-evidence-vault" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="vault-modal-title">
     <div class="modal-container modal-wide">
       <div class="modal-header">
-        <h3 id="vault-modal-title"><span aria-hidden="true">💾</span> Local Evidence Vault (Demo)</h3>
+        <h3 id="vault-modal-title">Local Evidence Vault (Demo)</h3>
         <button type="button" class="btn-close-modal" id="btn-close-vault-modal" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-body">
@@ -629,7 +660,6 @@
         <div id="vault-items-container" class="vault-items-list"></div>
 
         <div class="privacy-guarantee-note vault-note">
-          <span aria-hidden="true">🛡️</span>
           <span><strong>Tamper-Evident Integrity:</strong> Records compute a genuine SHA-256 digest via Web Crypto (<code>crypto.subtle</code>) over canonical JSON fields so changes can be detected. Exported JSON files are plaintext.</span>
         </div>
       </div>
@@ -647,12 +677,11 @@
   <div class="modal-backdrop" id="modal-sauti-call" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="sauti-modal-title">
     <div class="modal-container modal-medium">
       <div class="modal-header">
-        <h3 id="sauti-modal-title"><span aria-hidden="true">📞</span> Sauti 116 Helpline Simulator (Demo)</h3>
+        <h3 id="sauti-modal-title">Sauti 116 Helpline Simulator (Demo)</h3>
         <button type="button" class="btn-close-modal" id="btn-close-sauti-modal" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-body">
         <div class="sauti-call-card">
-          <div class="sauti-pulse-avatar" aria-hidden="true">📞</div>
           <h4 class="sauti-heading">Simulator Only — No Call Is Placed</h4>
           <p class="sauti-sub">Preview of Uganda Ministry of Gender, Labour &amp; Social Development Child Helpline support. If you genuinely need help in Uganda, <a href="tel:116" class="inline-help-link">dial 116 (toll-free)</a>.</p>
         </div>
@@ -683,7 +712,7 @@
       </div>
       <div class="modal-footer">
         <a href="tel:116" class="btn-secondary">Dial Real 116</a>
-        <button type="button" class="btn-primary" id="btn-close-sauti-done">Done (Return to Companion)</button>
+        <button type="button" class="btn-primary" id="btn-close-sauti-done">Done</button>
       </div>
     </div>
   </div>
@@ -693,7 +722,7 @@
     <span class="tour-step-counter" id="tour-counter">Step 1/5</span>
     <span class="tour-message" id="tour-message">Fictional child receives a hurtful message in chat...</span>
     <div class="tour-controls">
-      <button type="button" class="btn-ghost-sm" id="btn-tour-next">Next Step ➔</button>
+      <button type="button" class="btn-ghost-sm" id="btn-tour-next">Next Step</button>
       <button type="button" class="btn-ghost-sm tour-exit-btn" id="btn-tour-exit">Exit</button>
     </div>
   </div>
