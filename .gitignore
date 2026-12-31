@@ -13,6 +13,7 @@ build/
 *.log
 npm-debug.log*
 coverage/
+data/
 
 # OS & editor files
 .DS_Store

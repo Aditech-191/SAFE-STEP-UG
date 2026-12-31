@@ -8,9 +8,10 @@
     "node": ">=20.0.0"
   },
   "scripts": {
+    "start": "node server/index.js",
     "check": "node scripts/verify.js",
-    "test": "node --test tests/safety-engine.test.js",
-    "verify": "node scripts/verify.js && node --test tests/safety-engine.test.js",
+    "test": "node --test tests/safety-engine.test.js tests/server-api.test.js",
+    "verify": "node scripts/verify.js && node --test tests/safety-engine.test.js tests/server-api.test.js",
     "serve": "node scripts/dev-server.js"
   }
 }

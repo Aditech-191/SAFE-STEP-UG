@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>SafeStep UG — Privacy-First Child Safety Companion (Prototype)</title>
   <meta name="description" content="A child-centred digital safety companion prototype demonstrating on-device cyberbullying, extortion, and media-shield workflows with zero cloud uploads. Built for UCC Testbed Hackathon 2026.">
@@ -130,10 +130,18 @@
             <div class="x-search-results" id="scenario-search-results" hidden aria-live="polite"></div>
           </div>
 
-          <div class="status-pill-safe" id="header-live-pill" title="Client-side heuristic engine enforced by CSP connect-src none">
+          <div class="status-pill-safe" id="header-live-pill" title="Same-origin API & local heuristic engine">
             <span class="x-pulse-dot" aria-hidden="true"></span>
-            <span>Local · 0 Uploads</span>
+            <span id="header-live-pill-text">Local · 0 Uploads</span>
           </div>
+
+          <button type="button" class="btn-account-pill" id="btn-account-status" data-authenticated="false" aria-label="Account and trusted contacts">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span id="btn-account-label">Sign In</span>
+          </button>
 
           <button type="button" class="btn-sauti-pill" id="btn-header-sauti" aria-label="Open Sauti 116 helpline simulator">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -526,7 +534,10 @@
           You choose who to speak with. SafeStep UG never silently shares your chats. <strong>Demo note:</strong> clicking confirm simulates the workflow locally and does not contact anyone.
         </p>
 
-        <div class="adult-selection-heading">Select Who to Reach Out To:</div>
+        <div class="adult-selection-heading-row">
+          <div class="adult-selection-heading">Select Who to Reach Out To:</div>
+          <button type="button" class="btn-ghost-sm" id="btn-open-auth-from-adult">Manage Account Contacts</button>
+        </div>
         <div class="adult-selection-list" id="adult-selection-list" role="radiogroup" aria-label="Select trusted adult recipient"></div>
 
         <label class="child-note-label" for="adult-child-note-input">Optional note to include (previewed below):</label>
@@ -562,7 +573,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-secondary" id="btn-cancel-adult-modal">Cancel</button>
-        <button type="button" class="btn-primary" id="btn-confirm-send-adult">Simulate Send Request (Demo)</button>
+        <button type="button" class="btn-primary" id="btn-confirm-send-adult">Queue Request</button>
       </div>
     </div>
   </div>
@@ -727,10 +738,86 @@
     </div>
   </div>
 
+  <!-- MODAL 6: Account Authentication & Trusted Contacts -->
+  <div class="modal-backdrop" id="modal-auth" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="auth-modal-title">
+    <div class="modal-container modal-medium">
+      <div class="modal-header">
+        <h3 id="auth-modal-title">Account &amp; Trusted Contacts</h3>
+        <button type="button" class="btn-close-modal" id="btn-close-auth-modal" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="auth-error-box" class="auth-error" role="alert" hidden></div>
+
+        <div id="auth-guest-view">
+          <p class="modal-intro">
+            Sign in or create an account to persist your Evidence Vault and Trusted Contacts in the server database with audit logging.
+          </p>
+          <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+            <button type="button" class="x-inner-tab active" id="auth-tab-login" role="tab" aria-selected="true">Sign In</button>
+            <button type="button" class="x-inner-tab" id="auth-tab-register" role="tab" aria-selected="false">Create Account</button>
+          </div>
+
+          <form id="auth-form-login" class="auth-form">
+            <label class="child-note-label" for="login-username">Username</label>
+            <input type="text" id="login-username" class="child-note-input" required autocomplete="username" minlength="3" maxlength="32">
+            <label class="child-note-label" for="login-password">Password</label>
+            <input type="password" id="login-password" class="child-note-input" required autocomplete="current-password" minlength="10" maxlength="128">
+            <button type="submit" class="btn-primary">Sign In</button>
+          </form>
+
+          <form id="auth-form-register" class="auth-form" hidden>
+            <label class="child-note-label" for="reg-username">Username (3–32 chars: a-z, 0-9, _, ., -)</label>
+            <input type="text" id="reg-username" class="child-note-input" required autocomplete="username" minlength="3" maxlength="32">
+            <label class="child-note-label" for="reg-display-name">Display Name</label>
+            <input type="text" id="reg-display-name" class="child-note-input" required minlength="2" maxlength="60">
+            <label class="child-note-label" for="reg-role">Account Role</label>
+            <select id="reg-role" class="child-note-input">
+              <option value="child">Child / Youth User</option>
+              <option value="guardian">Designated Guardian</option>
+            </select>
+            <label class="child-note-label" for="reg-password">Password (minimum 10 characters)</label>
+            <input type="password" id="reg-password" class="child-note-input" required autocomplete="new-password" minlength="10" maxlength="128">
+            <button type="submit" class="btn-primary">Create Account</button>
+          </form>
+        </div>
+
+        <div id="auth-signedin-view" hidden>
+          <div class="auth-user-banner">
+            <span id="auth-user-summary" class="auth-user-summary"></span>
+            <button type="button" class="btn-secondary btn-danger-text" id="btn-auth-logout">Sign Out</button>
+          </div>
+
+          <div class="auth-contacts-section">
+            <h4 class="privacy-doc-heading">Your Trusted Contacts</h4>
+            <div id="account-contacts-list" class="account-contacts-list"></div>
+
+            <form id="trusted-contact-form" class="auth-form auth-contact-form">
+              <label class="child-note-label" for="contact-name-input">Add Trusted Contact</label>
+              <input type="text" id="contact-name-input" class="child-note-input" placeholder="Name (e.g. Aunt Sarah)" required minlength="2" maxlength="80">
+              <input type="text" id="contact-rel-input" class="child-note-input" placeholder="Relationship (e.g. Guardian / School Counselor)" required minlength="2" maxlength="80">
+              <select id="contact-type-input" class="child-note-input">
+                <option value="guardian">Guardian</option>
+                <option value="counselor">School Counselor</option>
+                <option value="helpline">Helpline</option>
+              </select>
+              <button type="submit" class="btn-primary">Save Trusted Contact</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btn-close-auth-done">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
 
   <script src="safety-engine.js"></script>
+  <script src="src/api-client.js"></script>
+  <script src="src/shared-nav.js"></script>
+  <script src="src/auth-modal.js"></script>
   <script src="app.js"></script>
 </body>
 

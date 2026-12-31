@@ -451,6 +451,114 @@ button { cursor: pointer; }
 }
 .btn-sauti-pill:hover { background: rgba(251, 191, 36, 0.2); }
 
+.btn-account-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color var(--fast), background var(--fast);
+}
+.btn-account-pill:hover {
+  border-color: var(--accent-teal);
+  background: var(--accent-teal-dim);
+}
+.btn-account-pill[data-authenticated="true"] {
+  border-color: rgba(45, 212, 191, 0.55);
+  color: var(--accent-teal);
+  background: var(--accent-teal-dim);
+}
+
+.adult-selection-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.adult-selection-heading-row .adult-selection-heading { margin-bottom: 0; }
+
+.auth-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+}
+.auth-error {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--status-danger-dim);
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  color: #fecdd3;
+  font-size: 0.8rem;
+}
+.auth-user-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+}
+.auth-user-summary {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.auth-contacts-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.account-contacts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.account-contact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+}
+.account-contact-name { font-size: 0.82rem; font-weight: 600; color: var(--text-primary); }
+.account-contact-sub { font-size: 0.72rem; color: var(--text-muted); }
+.auth-contact-form {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+.contacts-empty-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
 .x-pulse-dot {
   display: inline-block;
   width: 7px;

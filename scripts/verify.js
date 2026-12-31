@@ -15,9 +15,18 @@ function check(condition, message) {
 const jsFiles = [
   'safety-engine.js',
   'app.js',
+  'src/api-client.js',
+  'src/shared-nav.js',
+  'src/auth-modal.js',
+  'server/config.js',
+  'server/db.js',
+  'server/auth.js',
+  'server/app.js',
+  'server/index.js',
   'scripts/verify.js',
   'scripts/dev-server.js',
-  'tests/safety-engine.test.js'
+  'tests/safety-engine.test.js',
+  'tests/server-api.test.js'
 ];
 for (const rel of jsFiles) {
   const abs = path.join(root, rel);
@@ -54,7 +63,15 @@ const externalAssetMatches = html.match(/\b(src|href)\s*=\s*["']https?:\/\/[^"']
 check(externalAssetMatches.length === 0, `External HTTP/HTTPS asset references found in index.html: ${externalAssetMatches.join(', ')}`);
 
 // 4. Verify referenced local files exist
-const localRefs = ['style.css', 'safety-engine.js', 'app.js', 'bear_mascot.jpg'];
+const localRefs = [
+  'style.css',
+  'safety-engine.js',
+  'src/api-client.js',
+  'src/shared-nav.js',
+  'src/auth-modal.js',
+  'app.js',
+  'bear_mascot.jpg'
+];
 for (const ref of localRefs) {
   check(fs.existsSync(path.join(root, ref)), `Referenced local asset missing: ${ref}`);
 }
@@ -106,7 +123,10 @@ if (vercelConfig) {
     check(headerNames.has(requiredHeader), `vercel.json missing security header: ${requiredHeader}`);
   }
   const cspHeader = ((globalRule && globalRule.headers) || []).find((h) => h.key.toLowerCase() === 'content-security-policy');
-  check(cspHeader && cspHeader.value.includes("connect-src 'none'"), "CSP header must enforce connect-src 'none'");
+  check(
+    cspHeader && (cspHeader.value.includes("connect-src 'none'") || cspHeader.value.includes("connect-src 'self'")),
+    "CSP header must enforce connect-src 'none' or 'self'"
+  );
   check(cspHeader && cspHeader.value.includes("script-src 'self'"), "CSP header must enforce script-src 'self'");
 }
 
